@@ -85,8 +85,10 @@ for slot in a b; do
   # first boot unreadable, so neither may be dropped from one entry alone.
   grep -q 'consoleblank=0 panic=20' "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf is missing consoleblank=0 panic=20"
-  ! grep -q 'console=ttyS0' "$MNT/loader/entries/emunix-$slot.conf" ||
-    fail "emunix-$slot.conf ends the console at ttyS0, a port the handheld does not have"
+  # The last console= is /dev/console: it must be the panel. A trailing serial console sends every
+  # systemd status line to a port nothing is attached to, which reads as a frozen screen.
+  [ "$(grep -oE 'console=[^ ]+' "$MNT/loader/entries/emunix-$slot.conf" | tail -n1)" = console=tty0 ] ||
+    fail "emunix-$slot.conf does not end its console= list with tty0: /dev/console would be the serial port"
   # amd_pstate=* came from ROCKNIX and has never been measured on this device. The 0.25 s freeze
   # was mis-attributed to it on 2026-11-28, so the cmdline stays limited to what was tested here.
   ! grep -q 'amd_pstate' "$MNT/loader/entries/emunix-$slot.conf" ||

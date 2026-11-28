@@ -1,32 +1,33 @@
-spawn qemu-system-x86_64 -machine q35 -accel kvm -m 2048 -smp 2 -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd -drive if=pflash,format=raw,file=/tmp/tmp.L3akbXzO2G -drive file=out/emunix-2026.11.10-x86_64.img,format=raw,if=virtio -snapshot -display none -serial stdio -no-reboot
+spawn qemu-system-x86_64 -machine q35 -accel kvm -m 2048 -smp 2 -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd -drive if=pflash,format=raw,file=/tmp/tmp.hIDQGTPagM/OVMF_VARS.fd -drive file=/tmp/tmp.hIDQGTPagM/disk.img,format=raw,if=virtio -snapshot -display none -serial stdio -no-reboot
 [2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x3,0x0)
 BdsDxe: starting Boot0002 "UEFI Misc Device" from PciRoot(0x0)/Pci(0x3,0x0)
- [1m[37m[40m[0m[37m[40m[2J[001;001H[020;063H[1m[37m[40m[0m[37m[40m          Emunix (slot b)           [021;063H[1m[30m[47m[0m[30m[47m          Emunix (slot a)           [022;063H[1m[37m[40m[0m[37m[40m   Reboot Into Firmware Interface   [024;001H[1m[37m[40m[0m[37m[40m                                                                          Boot in 3s.                                                                          [023;060H[1m[37m[40m[0m[37m[40m──────────────────────────────────────────[024;001H[1m[37m[40m[0m[37m[40m                                                                          Boot in 2s.                                                                          [023;060H[1m[37m[40m[0m[37m[40m──────────────────────────────────────────[024;001H[1m[37m[40m[0m[37m[40m                                                                          Boot in 1s.                                                                          [023;060H[1m[37m[40m[0m[37m[40m──────────────────────────────────────────[1m[37m[40m[0m[37m[40m[2J[001;001Hkbd_mode: KDSKBMODE: Inappropriate ioctl for device
-%Grootfs_a: clean, 54864/524288 files, 616016/2097152 blocks
-********************** WARNING **********************
-*                                                   *
-*  The root device is not configured to be mounted  *
-*  read-write! It may be fsck'd again later.        *
-*                                                   *
-*****************************************************
-P+q6E616D65\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J]3008;start=af03a50c954f4ee0a1acc716ed75425a;user=root;hostname=emunix;machineid=7d4cab7b7d114b82a46e4057c5cfce19;bootid=8d44398a54d34b2191a0ada53913891b;pid=1;pidfdid=1;comm=systemd;type=boot\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=43496091798746e5911b614a33ecae1a;user=root;hostname=emunix;machineid=7d4cab7b7d114b82a46e4057c5cfce19;bootid=8d44398a54d34b2191a0ada53913891b;pid=403;pidfdid=251;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=21869d2cefa14be889ad0250ec2d03cb;type=service\P+q6E616D65\
-Arch Linux 7.2.15-arch1-1 (ttyS0)
+ [1m[37m[40m[0m[37m[40m[2J[001;001H[020;063H[1m[37m[40m[0m[37m[40m          Emunix (slot b)           [021;063H[1m[30m[47m[0m[30m[47m          Emunix (slot a)           [022;063H[1m[37m[40m[0m[37m[40m   Reboot Into Firmware Interface   [024;001H[1m[37m[40m[0m[37m[40m                                                                          Boot in 3s.                                                                          [023;060H[1m[37m[40m[0m[37m[40m──────────────────────────────────────────[024;001H[1m[37m[40m[0m[37m[40m                                                                          Boot in 2s.                                                                          [023;060H[1m[37m[40m[0m[37m[40m──────────────────────────────────────────[024;001H[1m[37m[40m[0m[37m[40m                                                                          Boot in 1s.                                                                          [023;060H[1m[37m[40m[0m[37m[40m──────────────────────────────────────────[1m[37m[40m[0m[37m[40m[2J[001;001H[    0.276320] virt/tdx: TDX not supported by the host platform
+[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;start=3397a31826c04cf990e586fa390198df;user=root;hostname=emunix;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;bootid=345a8cc13dd14fc1ac9caa9cef785dd5;pid=445;pidfdid=4304;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=a25ac4d975ee4c72b242115015f6741e;type=service\P+q6E616D65\
+Arch Linux 7.3.6-arch1-1 (ttyS0)
 
 emunix login: retrogamer
 Password: 
-]3008;start=08ca9e2824f446be81bb28700fc3ad99;user=root;hostname=emunix;machineid=7d4cab7b7d114b82a46e4057c5cfce19;bootid=8d44398a54d34b2191a0ada53913891b;pid=403;pidfdid=251;comm=login;targetuser=retrogamer;sessionid=1;type=session\]3008;start=e23e0523-611a-4f6d-b3a2-c2f7f25e6f7c;type=shell;machineid=7d4cab7b7d114b82a46e4057c5cfce19;user=retrogamer;hostname=emunix;bootid=8d44398a-54d3-4b21-91a0-ada53913891b;pid=424;cwd=/home/retrogamer\[?2004h[retrogamer@emunix ~]$ id -un; cat /etc/emunix-version; systemctl is-system-running; systemctl get-default; findmnt -no OPTIONS /; for m in /boot /var /home /storage; do findmnt -no TARGET,FSTYPE $m; done; systemctl --failed --no-legend; echo EMUNIX-EVIDENCE-END
-[?2004l]3008;start=8b529ec7-a8aa-4b2d-8b3e-f213a15adade;type=command;machineid=7d4cab7b7d114b82a46e4057c5cfce19;user=retrogamer;hostname=emunix;bootid=8d44398a-54d3-4b21-91a0-ada53913891b;pid=424;cwd=/home/retrogamer\retrogamer
-2026.11.10
-running
+]3008;start=b9f97c586abe45a88a1f20fc1152aaa9;user=root;hostname=emunix;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;bootid=345a8cc13dd14fc1ac9caa9cef785dd5;pid=445;pidfdid=4304;comm=login;targetuser=retrogamer;sessionid=3;type=session\]3008;start=baeed321-f64c-469a-8127-ab7a5d7a5a6c;type=shell;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;user=retrogamer;hostname=emunix;bootid=345a8cc1-3dd1-4fc1-ac9c-aa9cef785dd5;pid=546;cwd=/home/retrogamer\[?2004h[retrogamer@emunix ~]$ id -un; cat /etc/emunix-version; systemctl is-system-running; systemctl get-default; findmnt -no OPTIONS /; for m in /boot /var /home /storage; do findmnt -no TARGET,FSTYPE $m; done; systemctl --failed --no-legend; systemctl status emunix-tdp.service --no-pager; echo EMUNIX-EVIDENCE-END
+[?2004l]3008;start=477277fa-878c-413f-81b9-a393d16103a6;type=command;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;user=retrogamer;hostname=emunix;bootid=345a8cc1-3dd1-4fc1-ac9c-aa9cef785dd5;pid=546;cwd=/home/retrogamer\retrogamer
+2026.11.7
+starting
 multi-user.target
 ro,noatime
 /boot vfat
 /var btrfs
 /home btrfs
 /storage btrfs
+○ emunix-tdp.service - Apply the Emunix TDP profile (quiet/balanced/performance)
+     Loaded: loaded (]8;;file://emunix/etc/systemd/system/emunix-tdp.service\/etc/systemd/system/emunix-tdp.service]8;;\; [0;1;32menabled[0m; preset: [0;1;38:5:185mdisabled[0m)
+     Active: inactive (dead)
+  Condition: start [0;1;38:5:185mcondition unmet[0m at Sat 2026-11-28 22:32:59 UTC; 7s ago
+             └─ ConditionPathExists=/sys/module/asus_wmi was not met
+
+Nov 28 22:32:59 emunix systemd[1]: Apply the Emunix TDP profile (quiet/bala…_wmi
+Hint: Some lines were ellipsized, use -l to show in full.
 EMUNIX-EVIDENCE-END
-]3008;end=8b529ec7-a8aa-4b2d-8b3e-f213a15adade;exit=success\]3008;start=e23e0523-611a-4f6d-b3a2-c2f7f25e6f7c;type=shell;machineid=7d4cab7b7d114b82a46e4057c5cfce19;user=retrogamer;hostname=emunix;bootid=8d44398a-54d3-4b21-91a0-ada53913891b;pid=424;cwd=/home/retrogamer\[?2004h[retrogamer@emunix ~]$ sudo poweroff
-[?2004l]3008;start=00d7cca8-ae6a-4fef-adc8-4245055ff9f1;type=command;machineid=7d4cab7b7d114b82a46e4057c5cfce19;user=retrogamer;hostname=emunix;bootid=8d44398a-54d3-4b21-91a0-ada53913891b;pid=424;cwd=/home/retrogamer\
+]3008;end=477277fa-878c-413f-81b9-a393d16103a6;exit=success\]3008;start=baeed321-f64c-469a-8127-ab7a5d7a5a6c;type=shell;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;user=retrogamer;hostname=emunix;bootid=345a8cc1-3dd1-4fc1-ac9c-aa9cef785dd5;pid=546;cwd=/home/retrogamer\[?2004h[retrogamer@emunix ~]$ sudo poweroff
+[?2004l]3008;start=844ae169-e984-4f16-9299-7a60c99471d3;type=command;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;user=retrogamer;hostname=emunix;bootid=345a8cc1-3dd1-4fc1-ac9c-aa9cef785dd5;pid=546;cwd=/home/retrogamer\
 We trust you have received the usual lecture from the local System
 Administrator. It usually boils down to these three things:
 
@@ -37,10 +38,9 @@ Administrator. It usually boils down to these three things:
 For security reasons, the password you type will not be visible.
 
 [sudo] password for retrogamer: 
-]3008;start=0779bce554c14ff083b27a3aca2bd33c;user=retrogamer;hostname=emunix;machineid=7d4cab7b7d114b82a46e4057c5cfce19;bootid=8d44398a54d34b2191a0ada53913891b;pid=454;pidfdid=277;comm=sudo;targetuser=root;type=session\
-Broadcast message from root@emunix on pts/0 (Tue 2026-11-10 12:45:47 UTC):
+]3008;start=16fa9358b8424010aa260cb9c1d32987;user=retrogamer;hostname=emunix;machineid=86d8d4f54cee4fd48b0ae48f6a3f58b4;bootid=345a8cc13dd14fc1ac9caa9cef785dd5;pid=578;pidfdid=4362;comm=sudo;targetuser=root;type=session\
+Broadcast message from root@emunix on pts/0 (Sat 2026-11-28 22:33:07 UTC):
 
 The system will power off now!
 
-]3008;end=0779bce554c14ff083b27a3aca2bd33c\]3008;end=00d7cca8-ae6a-4fef-adc8-4245055ff9f1;exit=success\]3008;start=e23e0523-611a-4f6d-b3a2-c2f7f25e6f7c;type=shell;machineid=7d4cab7b7d114b82a46e4057c5cfce19;user=retrogamer;hostname=emunix;bootid=8d44398a-54d3-4b21-91a0-ada53913891b;pid=424;cwd=/home/retrogamer\[?2004h[retrogamer@emunix ~]$ [?2004l[?2004h[?2004l
-]3008;end=08ca9e2824f446be81bb28700fc3ad99\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=43496091798746e5911b614a33ecae1a\]3008;end=af03a50c954f4ee0a1acc716ed75425a\[18t7[32766;32766H[6n8[!p]104\[0m[?7h[1G[0J[    7.597325] reboot: Power down
+]3008;end=b9f97c586abe45a88a1f20fc1152aaa9\]3008;end=16fa9358b8424010aa260cb9c1d32987\[!p]104\[0m[?7h[1G[0J7[32766;32766H[6n8]3008;end=3397a31826c04cf990e586fa390198df\[   17.129891] reboot: Power down

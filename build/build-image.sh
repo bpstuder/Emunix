@@ -298,15 +298,17 @@ printf 'default emunix-a.conf\ntimeout 3\n' >/boot/loader/loader.conf
 #                     default 7.
 #   consoleblank=0    a blanked console reads as a hang too (the 10-minute default).
 #   panic=20          a panic reboots into the boot-attempt counter instead of hanging forever.
-#   console=tty0      the last console= is /dev/console. A trailing console=ttyS0,115200 made
-#                     /dev/console a serial port this handheld does not have, so systemd's status
-#                     lines and firstboot's progress went nowhere and every failure looked like a
-#                     frozen screen (2026-11-28).
+#   console=          the LAST console= is /dev/console, and that is where systemd's status lines
+#                     go. A trailing console=ttyS0,115200 made /dev/console a serial port nothing
+#                     is attached to, so the panel showed nothing while the boot ran on and every
+#                     failure looked like a frozen screen (2026-11-28). ttyS0 stays, but first: the
+#                     kernel copies its log to every console=, which is how CI's boot test reads
+#                     the boot off the serial line, and tty0 last keeps /dev/console on the panel.
 #   no amd_pstate=*   copied from ROCKNIX, never measured on this device. A 0.25 s boot freeze was
 #                     blamed on them on 2026-11-28 and disproved the same day: an entry without
 #                     them froze at the same point. They stay off until someone measures them here.
 for slot in a b; do
-  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=tty0 consoleblank=0 panic=20\n' \
+  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=ttyS0,115200 console=tty0 consoleblank=0 panic=20\n' \
     "$slot" "$slot" >"/boot/loader/entries/emunix-$slot.conf"
 done
 CHROOT
