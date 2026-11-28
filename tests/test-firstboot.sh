@@ -77,7 +77,7 @@ if grep -q '^chpasswd' "$TMP/calls"; then fail "firstboot changed the shipped pa
 expected=$(printf 'Emunix first boot: growing the disk to 29.8G...\nEmunix first boot: seeding /storage...\nEmunix first boot: done, starting the frontend')
 [ "$(cat "$TMP/tty1")" = "$expected" ] || fail "the phase lines on tty1 are missing or out of order"
 grep -qxF 'Emunix first boot: seeding /storage...' "$TMP/out" ||
-  fail "the phase lines never reached stdout (firstboot.service sends it to kmsg)"
+  fail "the phase lines never reached stdout (journal+console)"
 
 # 2. Already full device: growpart's NOCHANGE is not a failure.
 ROOT=$(sandbox 1)

@@ -64,9 +64,11 @@ spawn qemu-system-x86_64 -machine q35 -accel $accel -m 3072 -smp 4 -vga none \
   -drive if=pflash,format=raw,file=$vars \
   -drive file=$img,format=raw,if=virtio -no-reboot \
   -serial stdio
-# No key is sent anywhere: the unit must finish on its own.
+# No key is sent anywhere: the unit must finish on its own. Its progress lines go to the kernel log,
+# where only warnings and errors reach a console, so the proof here is the login prompt: every target
+# waits for the oneshot it wants, so nothing gets to a getty if firstboot hangs.
 expect {
-  -re {emunix-firstboot: first boot complete} {}
+  -re {emunix login: } {}
   -re {Bailing out|Kernel panic|No bootable device} { puts stderr "boot failed before userspace"; exit 1 }
   timeout { puts stderr "the first boot never completed"; exit 1 }
 }
@@ -137,7 +139,7 @@ expect {
 
 send "echo EMUNIX-FIRSTBOOT-EVIDENCE\r"
 expect -re {EMUNIX-FIRSTBOOT-EVIDENCE}
-send "echo \"PASSWD-STATUS: \$(passwd -S retrogamer)\"; echo '--- firstboot unit on this boot:'; systemctl show -p ActiveState -p ConditionResult -p Result firstboot; journalctl -b -u firstboot --no-pager | tail -3; echo '--- disk:'; findmnt -no SOURCE,SIZE,TARGET /storage; df -h /storage | tail -1; echo '--- storage tree:'; ls -d /storage/*; ls /storage/roms | tr '\\\\n' ' '; echo; stat -c '%U:%G %a %n' /storage /storage/roms/nes; touch /storage/roms/nes/.write-test && echo STORAGE-WRITABLE-AS-RETROGAMER && rm /storage/roms/nes/.write-test; echo '--- root fs:'; findmnt -no OPTIONS /; echo '--- the shipped password against pam_unix (sudo):'; echo retrogamer | sudo -S -k id 2>&1; echo \"SHIPPED-SUDO-RC=\$?\"; echo EMUNIX-FIRSTBOOT-EVIDENCE-A-END\r"
+send "echo \"PASSWD-STATUS: \$(passwd -S retrogamer)\"; test -f /var/lib/emunix/initialized && echo FIRSTBOOT-MARKER-OK; echo '--- firstboot unit on this boot:'; systemctl show -p ActiveState -p ConditionResult -p Result firstboot; journalctl -b -u firstboot --no-pager | tail -3; echo '--- disk:'; findmnt -no SOURCE,SIZE,TARGET /storage; df -h /storage | tail -1; echo '--- storage tree:'; ls -d /storage/*; ls /storage/roms | tr '\\\\n' ' '; echo; stat -c '%U:%G %a %n' /storage /storage/roms/nes; touch /storage/roms/nes/.write-test && echo STORAGE-WRITABLE-AS-RETROGAMER && rm /storage/roms/nes/.write-test; echo '--- root fs:'; findmnt -no OPTIONS /; echo '--- the shipped password against pam_unix (sudo):'; echo retrogamer | sudo -S -k id 2>&1; echo \"SHIPPED-SUDO-RC=\$?\"; echo EMUNIX-FIRSTBOOT-EVIDENCE-A-END\r"
 expect {
   -re {EMUNIX-FIRSTBOOT-EVIDENCE-A-END} {}
   timeout { puts stderr "no evidence from the second boot"; exit 1 }
@@ -200,10 +202,11 @@ set -e
 
 # --- The claims, read back out of the transcript.
 fail() { echo "FAIL: $*" >&2; echo "transcript: $LOG" >&2; exit 1; }
-grep -q 'CHANGED: partition=5' "$LOG" || fail "growpart did not grow the last partition"
+# firstboot narrates itself through the kernel log, where only warnings and errors reach a console,
+# so the proof it ran is the marker it leaves and the partition it grew - not its own prose.
+grep -q 'FIRSTBOOT-MARKER-OK' "$LOG" || fail "the first boot did not leave its completion marker"
 [ "$SIZE_AFTER" -gt "$SIZE_BEFORE" ] ||
   fail "the last partition did not grow ($SIZE_BEFORE -> $SIZE_AFTER sectors)"
-grep -q 'emunix-firstboot: grew .* into the free space' "$LOG" || fail "firstboot did not report the resize"
 # The transcript carries the shell's escape sequences in front of the output lines, hence the
 # unanchored markers.
 grep -q 'PASSWD-STATUS: retrogamer P ' "$LOG" || fail "passwd -S retrogamer is not P on the second boot"

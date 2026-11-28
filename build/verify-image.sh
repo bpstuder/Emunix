@@ -89,10 +89,10 @@ for slot in a b; do
   # systemd status line to a port nothing is attached to, which reads as a frozen screen.
   [ "$(grep -oE 'console=[^ ]+' "$MNT/loader/entries/emunix-$slot.conf" | tail -n1)" = console=tty0 ] ||
     fail "emunix-$slot.conf does not end its console= list with tty0: /dev/console would be the serial port"
-  # systemd writes to /dev/console alone, which is tty0 here: without kmsg its status and emergency
-  # messages never reach the serial console that build/*-test.sh read the boot from.
-  grep -q 'systemd.log_target=kmsg' "$MNT/loader/entries/emunix-$slot.conf" ||
-    fail "emunix-$slot.conf does not route systemd's messages to the kernel log: the serial-booted tests would see nothing"
+  # systemd's messages stay on the journal: `journalctl -u <unit>` must keep finding them, which a
+  # systemd.log_target=kmsg detour costs (measured 2026-11-28).
+  ! grep -q 'systemd.log_target' "$MNT/loader/entries/emunix-$slot.conf" ||
+    fail "emunix-$slot.conf sends systemd's messages to kmsg: journalctl -u <unit> would stop finding them"
   # amd_pstate=* came from ROCKNIX and has never been measured on this device. The 0.25 s freeze
   # was mis-attributed to it on 2026-11-28, so the cmdline stays limited to what was tested here.
   ! grep -q 'amd_pstate' "$MNT/loader/entries/emunix-$slot.conf" ||

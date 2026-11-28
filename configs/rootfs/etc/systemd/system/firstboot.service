@@ -8,10 +8,9 @@ Before=getty@tty1.service
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/emunix-firstboot
-# Through the kernel log, which every console= copies and dmesg keeps: /dev/console is tty0, so
-# `journal+console` would reach the panel and never the serial port a headless flash is read from.
-# journald reads /dev/kmsg, so the journal keeps every line too.
-StandardOutput=kmsg
+# The journal, and the console - which is the panel. The progress lines themselves are written
+# straight to /dev/tty1 by emunix-firstboot, because /dev/console is only a best guess at a screen.
+StandardOutput=journal+console
 TimeoutStartSec=5min
 
 [Install]
