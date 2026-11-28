@@ -11,6 +11,7 @@
 # Requires root (loop mount), qemu-system-x86, edk2-ovmf, expect, socat, gptfdisk, e2fsprogs.
 # Usage: health-test.sh <emunix.img> [evidence-dir]
 set -euo pipefail
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib-qemu.sh
 . "$SCRIPT_DIR/lib-qemu.sh"
@@ -24,7 +25,6 @@ OVMF=/usr/share/edk2/x64
 [ -f "$OVMF/OVMF_CODE.4m.fd" ] || { echo "edk2-ovmf is not installed ($OVMF)" >&2; exit 1; }
 command -v expect socat >/dev/null || { echo "expect and socat are required" >&2; exit 1; }
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib-loop.sh
 . "$SCRIPT_DIR/lib-loop.sh"

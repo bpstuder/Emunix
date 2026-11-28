@@ -12,6 +12,7 @@
 # Requires root (loop mount), qemu-system-x86, edk2-ovmf, expect, socat, gptfdisk, e2fsprogs.
 # Usage: etc-overlay-test.sh <emunix.img> [evidence-dir]
 set -euo pipefail
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib-qemu.sh
 . "$SCRIPT_DIR/lib-qemu.sh"
@@ -27,7 +28,6 @@ for c in expect socat mkfs.ext4; do
   command -v "$c" >/dev/null || { echo "$c is required" >&2; exit 1; }
 done
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib-loop.sh
 . "$SCRIPT_DIR/lib-loop.sh"

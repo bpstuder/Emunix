@@ -3,6 +3,7 @@
 # Requires root (loop mount), qemu-system-x86, edk2-ovmf, expect.
 # Usage: boot-test.sh <emunix.img> [log]
 set -euo pipefail
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib-qemu.sh
 . "$SCRIPT_DIR/lib-qemu.sh"
@@ -15,7 +16,6 @@ OVMF=/usr/share/edk2/x64
 [ -f "$OVMF/OVMF_CODE.4m.fd" ] || { echo "edk2-ovmf is not installed ($OVMF)" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || { echo "boot-test.sh must run as root (loop mount)" >&2; exit 1; }
 
-SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source-path=SCRIPTDIR
 # shellcheck source=lib-loop.sh
 . "$SCRIPT_DIR/lib-loop.sh"
