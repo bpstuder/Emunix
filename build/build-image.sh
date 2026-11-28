@@ -268,8 +268,16 @@ systemctl set-default multi-user.target >/dev/null
 mkdir -p /boot/loader/entries
 # systemd 262 entry ids carry the .conf suffix; an unprefixed default silently picks another entry.
 printf 'default emunix-a.conf\ntimeout 3\n' >/boot/loader/loader.conf
+# One template writes both entries, so the cmdline lives here only.
+#   no `quiet`        a silent console is indistinguishable from a hang, and the Ally's failed
+#                     boot had to be diagnosed through one. The log level is then the kernel's
+#                     default 7.
+#   consoleblank=0    a blanked console reads as a hang too (the 10-minute default).
+#   panic=20          a panic reboots into the boot-attempt counter instead of hanging forever.
+#   amd_pstate=*      what ROCKNIX AMD64 passes for this silicon; we passed nothing. If a later
+#                     boot regresses, bisect these three tokens off first.
 for slot in a b; do
-  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 quiet console=tty0 console=ttyS0,115200\n' \
+  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=tty0 console=ttyS0,115200 consoleblank=0 panic=20 amd_pstate=active amd_pstate.shared_mem=1\n' \
     "$slot" "$slot" >"/boot/loader/entries/emunix-$slot.conf"
 done
 CHROOT

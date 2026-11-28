@@ -81,6 +81,12 @@ for slot in a b; do
     fail "emunix-$slot.conf does not load /initramfs-linux.img, the file the microcode check covers"
   grep -q "root=PARTLABEL=rootfs_$slot ro" "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf does not boot rootfs_$slot read-only"
+  # The debug cmdline: a silent or blanked console and a hung panic are what made the ROG Ally's
+  # first boot unreadable, so none of the three may be dropped from one entry alone.
+  grep -q 'consoleblank=0 panic=20 amd_pstate=active' "$MNT/loader/entries/emunix-$slot.conf" ||
+    fail "emunix-$slot.conf is missing consoleblank=0 panic=20 amd_pstate=active"
+  ! grep -q 'quiet' "$MNT/loader/entries/emunix-$slot.conf" ||
+    fail "emunix-$slot.conf boots with quiet: the console would hide the failure it is debugged for"
 done
 # One template writes both entries: nothing but the slot may differ between them.
 [ "$(sed 's/rootfs_a/rootfs_X/; s/ (slot a)/ (slot X)/' "$MNT/loader/entries/emunix-a.conf")" = \
