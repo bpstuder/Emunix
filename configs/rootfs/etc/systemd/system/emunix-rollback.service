@@ -12,6 +12,7 @@ Before=emergency.service emergency.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/emunix-health rollback
-# The switch is printed on the console as well: a device that just rebooted itself should say why.
-StandardOutput=journal+console
-StandardError=journal+console
+# The switch is announced through the kernel log as well: /dev/console is tty0, and a device that
+# just rebooted itself should say why on every console, not only the panel.
+StandardOutput=kmsg
+StandardError=kmsg

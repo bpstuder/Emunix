@@ -304,11 +304,18 @@ printf 'default emunix-a.conf\ntimeout 3\n' >/boot/loader/loader.conf
 #                     failure looked like a frozen screen (2026-11-28). ttyS0 stays, but first: the
 #                     kernel copies its log to every console=, which is how CI's boot test reads
 #                     the boot off the serial line, and tty0 last keeps /dev/console on the panel.
+#   systemd.log_target=kmsg
+#                     systemd writes its own status and emergency messages to /dev/console only,
+#                     and /dev/console is now tty0, so on a serial console they vanish. With kmsg
+#                     they go through the kernel ring buffer, which is copied to every console: the
+#                     panel and the serial cable both see them, and `dmesg` keeps them afterwards.
+#                     Measured 2026-11-28: without it, the health test could not see the emergency
+#                     message it waits for even though the boot had reached it.
 #   no amd_pstate=*   copied from ROCKNIX, never measured on this device. A 0.25 s boot freeze was
 #                     blamed on them on 2026-11-28 and disproved the same day: an entry without
 #                     them froze at the same point. They stay off until someone measures them here.
 for slot in a b; do
-  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=ttyS0,115200 console=tty0 consoleblank=0 panic=20\n' \
+  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=ttyS0,115200 console=tty0 systemd.log_target=kmsg consoleblank=0 panic=20\n' \
     "$slot" "$slot" >"/boot/loader/entries/emunix-$slot.conf"
 done
 CHROOT

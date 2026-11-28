@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Prove the boot health check on real boots. Slot b is given the kind of broken /etc/fstab a bad
-# image can ship -- a mount line whose filesystem type cannot work -- so its boots die at
-# local-fs.target and never reach multi-user.target:
-#   boot 1 records attempt 1 and lands in emergency mode;
+# Prove the boot health check on real boots. Slot b gets a unit that holds the boot before
+# multi-user.target forever -- the stand-in for a slot that does not boot, which is what the counter
+# is meant to see. A broken fstab is no longer usable for this: every mount but / is nofail, so a
+# failed mount no longer stops a boot.
+#   boot 1 records attempt 1, never reaches multi-user;
 #   boot 2 records attempt 2 and emunix-boot-health fails, and nothing switches slots: the loader
 #   still defaults to emunix-b and no slot is marked bad. A userspace counter cannot tell a failed
 #   unit from a slot that does not boot, and rootfs_b is empty in a fresh image, so an automatic
@@ -64,9 +65,11 @@ mount "${LOOP}p2" "$WORK/a"
 mount "${LOOP}p3" "$WORK/b"
 cp -a "$WORK/a/." "$WORK/b/"
 V1=$(cat "$WORK/a/etc/emunix-version")
-# A wrong filesystem type fails immediately, so the boot does not sit through a device timeout;
-# /var and /boot keep working, which is what lets the counter and the loader be updated.
-printf 'PARTLABEL=home /mnt/nosuch ext4 defaults 0 2\n' >>"$WORK/b/etc/fstab"
+# The stand-in for a slot that does not boot: boot straight to sysinit.target, so multi-user is
+# never reached, no getty starts and nothing can log in. A broken fstab cannot do this any more
+# (every mount but / is nofail), and a oneshot that hangs turned out not to be loaded reliably from
+# a copied rootfs. A symlink on default.target depends on no unit parsing at all.
+ln -sfn /usr/lib/systemd/system/sysinit.target "$WORK/b/etc/systemd/system/default.target"
 mount "${LOOP}p4" "$WORK/var"
 mkdir -p "$WORK/var/lib/emunix"
 : >"$WORK/var/lib/emunix/initialized"   # firstboot (card 05) is not under test here
@@ -103,14 +106,17 @@ spawn qemu-system-x86_64 -machine q35 -accel $accel -m 3072 -smp 4 -vga none \
   -drive if=pflash,format=raw,file=$vars \
   -drive file=$img,format=raw,if=virtio -no-reboot \
   -serial stdio
-if {$mode eq "emergency"} {
+if {$mode eq "stalled"} {
+  # The slot holds before multi-user, so no login prompt may ever appear. A healthy boot reaches one
+  # in about 20 s, so two minutes is the separation.
+  set timeout 120
   expect {
-    -re {You are in emergency mode|Give root password|Maintenance mode} {}
+    -re {login: } { puts stderr "the stalled slot reached a login prompt: the blocker did not hold"; exit 1 }
     -re {Bailing out|Kernel panic|No bootable device} { puts stderr "panic before userspace"; exit 1 }
-    timeout { puts stderr "the broken boot never reached emergency mode"; exit 1 }
+    timeout {}
   }
-  # A guest stuck in emergency mode can ignore the ACPI power button, so ask it and then make
-  # sure: the counter was flushed by emunix-health, so ending QEMU loses nothing.
+  # A held boot ignores the ACPI power button, so ask it and then make sure: the counter was flushed
+  # by emunix-health, so ending QEMU loses nothing.
   after 2000
   qmp "{\"execute\":\"system_powerdown\"}"
   after 3000
@@ -180,14 +186,14 @@ state() { # <label>
   LOOP=
 }
 
-# --- boot 1: the broken slot, first unfinished attempt --------------------------------------
-echo "=== boot 1: the broken slot, attempt 1" | tee -a "$LOG"
-boot emergency "" ""
+# --- boot 1: the stalled slot, first unfinished attempt --------------------------------------
+echo "=== boot 1: the stalled slot, attempt 1" | tee -a "$LOG"
+boot stalled "" ""
 state AFTER-BOOT1
 
-# --- boot 2: the broken slot, second unfinished attempt -> counted, nothing switched ---------
-echo "=== boot 2: the broken slot, attempt 2, nothing switched" | tee -a "$LOG"
-boot emergency "" ""
+# --- boot 2: the stalled slot, second unfinished attempt -> counted, nothing switched ---------
+echo "=== boot 2: the stalled slot, attempt 2, nothing switched" | tee -a "$LOG"
+boot stalled "" ""
 state AFTER-BOOT2
 
 # --- the operator's decision: point the loader at slot a by hand -----------------------------
@@ -220,7 +226,7 @@ state AFTER-BOOT3
 
 # --- the claims, read back out of the transcript and the disk state --------------------------
 fail() { echo "FAIL: $*" >&2; echo "transcript: $LOG" >&2; exit 1; }
-grep -aq 'You are in emergency mode' "$LOG" || fail "boot 1 did not land in emergency mode"
+grep -aq 'AFTER-BOOT1 reached: 0' "$LOG" || fail "boot 1 reached multi-user: the blocker did not hold"
 grep -aq 'AFTER-BOOT1 counter: 1' "$LOG" || fail "boot 1 did not record attempt 1"
 grep -aq 'AFTER-BOOT1 loader: default emunix-b.conf' "$LOG" ||
   fail "boot 1 rolled back: the loader moved on the first unfinished attempt"
