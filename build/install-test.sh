@@ -202,7 +202,7 @@ grep -q "BOOT2-ROOT: /dev/vda2 /" "$LOG" || fail "the installed disk did not boo
 grep -qi "BOOT2-CMDLINE: .*root=PARTUUID=$TARGET_A" "$LOG" ||
   fail "the installed system did not boot the loader entry with the target's PARTUUID"
 grep -q 'BOOT2-SLOT: active: a ' "$LOG" || fail "the installed system is not on slot a"
-grep -q 'BOOT2-ETC: /etc .* overlay .*upperdir=/var/lib/emunix/etc/upper' "$LOG" ||
+grep -q 'BOOT2-ETC: /etc overlay rw,.*upperdir=/var/lib/emunix/etc/upper' "$LOG" ||
   fail "/etc is not the writable overlay on the installed disk"
 # 20 GiB target minus esp (512 MiB), two 5 GiB slots and var (2 GiB) is ~7.5 GiB of /storage.
 BYTES=$(sed -n 's/.*BOOT2-STORAGE-BYTES: \([0-9][0-9]*\).*/\1/p' "$LOG" | tail -1)
