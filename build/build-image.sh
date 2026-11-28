@@ -152,7 +152,14 @@ fi
 # 2026-11-28 on the ROG Ally as a boot that ended in emergency mode with /boot never mounted.
 # A PARTUUID is unique to this image's GPT. Read it from the table itself: lsblk/blkid need udev to
 # map a partition node back to its parent inside a container, and return nothing here.
-partuuid() { sgdisk -i "$1" "$IMG" | sed -n 's/^Partition unique GUID: *//p'; }
+#
+# Lowercase, because that is the shape udev gives /dev/disk/by-partuuid/<guid>, while sgdisk prints
+# the same GUID in upper case. systemd takes the tag value from fstab verbatim (verified with
+# systemd-fstab-generator: `What=/dev/disk/by-uuid/2A34-0696` for an upper-case UUID in fstab) and
+# orders the mount after the matching device unit, so an upper-case PARTUUID orders every mount
+# after a device that never appears: on 2026-11-28 that alone left /boot, /var, /home and /storage
+# unmounted and the boot in emergency mode.
+partuuid() { sgdisk -i "$1" "$IMG" | sed -n 's/^Partition unique GUID: *//p' | tr 'A-F' 'a-f'; }
 p1_uuid=$(partuuid 1)
 p2_uuid=$(partuuid 2)
 p4_uuid=$(partuuid 4)

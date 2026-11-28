@@ -219,6 +219,10 @@ grep -qiE '^PARTUUID=[0-9a-f-]{36} +/storage +btrfs.*subvol=storage' "$MNT/etc/f
 # is what keeps one broken mount from turning the console into a dead end.
 grep -qiE '^PARTUUID=[0-9a-f-]{36} +/boot +vfat.*nofail' "$MNT/etc/fstab" ||
   fail "fstab mounts /boot without nofail: a broken ESP would stop the boot in emergency mode"
+# udev names /dev/disk/by-partuuid/<guid> in lower case and systemd takes the fstab value verbatim,
+# so an upper-case GUID orders the mount after a device unit that never appears - every mount fails.
+! grep -qE '^PARTUUID=[^[:space:]]*[A-F]' "$MNT/etc/fstab" ||
+  fail "fstab carries an upper-case PARTUUID: udev's by-partuuid names are lower case"
 # Nothing may switch root slots on its own: the retry counter cannot see a slot whose kernel never
 # starts, and the automatic rollback into the unpopulated rootfs_b left the Ally unable to boot.
 ! grep -rq 'OnFailure=emunix-rollback' "$MNT/etc/systemd/system" ||
