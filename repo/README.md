@@ -108,7 +108,7 @@ sudo pacman-key --init && sudo pacman-key --populate emunix
 
 ## This repository is for image builds, not runtime installs
 
-The root filesystem is mounted read-only (`fstab`: `PARTLABEL=rootfs_a / ext4 ro`). Pacman
+The root filesystem is mounted read-only (`fstab`: the rootfs partition by its PARTUUID, mounted `ro`). Pacman
 writes a package's files into `/`, so `pacman -S` cannot install anything at runtime, no
 matter which repository it comes from. `/var/lib/pacman` lives on the persistent `var`
 partition and the `/etc` overlay keeps `/etc/pacman.conf` (and therefore the `[emunix]`

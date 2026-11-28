@@ -203,9 +203,16 @@ awk '/^\[emunix\]/ {inrepo=1; next} /^\[/ {inrepo=0} inrepo && /^Server = / {fou
 [ "$(grep -c '^\[emunix\]' "$MNT/etc/pacman.conf")" -eq 1 ] ||
   fail "pacman.conf does not have exactly one [emunix] stanza"
 
-grep -q '^PARTLABEL=rootfs_a / *ext4 *ro' "$MNT/etc/fstab" || fail "fstab has no read-only rootfs_a root"
-grep -q '^PARTLABEL=var .* /var ' "$MNT/etc/fstab" || fail "fstab has no /var mount for the /etc overlay"
-grep -q '^PARTLABEL=home .* /storage ' "$MNT/etc/fstab" || fail "fstab has no /storage subvolume"
+grep -qiE '^PARTUUID=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} +/ +ext4 +ro' "$MNT/etc/fstab" ||
+  fail "fstab has no read-only PARTUUID root"
+grep -qiE '^PARTUUID=[0-9a-f-]{36} +/var +btrfs' "$MNT/etc/fstab" ||
+  fail "fstab has no /var mount for the /etc overlay"
+grep -qiE '^PARTUUID=[0-9a-f-]{36} +/storage +btrfs.*subvol=storage' "$MNT/etc/fstab" ||
+  fail "fstab has no /storage subvolume"
+# Devices must not be named by PARTLABEL: another OS can carry the same GPT name (SteamOS ships an
+# `esp`), and then /boot, /var and /home resolve to whichever device udev probed last.
+! grep -q '^PARTLABEL=' "$MNT/etc/fstab" ||
+  fail "fstab resolves devices by PARTLABEL, which another OS can reuse"
 grep -q '^retrogamer:' "$MNT/etc/passwd" || fail "user retrogamer missing"
 grep -q '^wheel:.*retrogamer' "$MNT/etc/group" || fail "retrogamer is not in wheel"
 [ -s "$MNT/etc/machine-id" ] || fail "machine-id is empty"

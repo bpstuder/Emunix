@@ -63,7 +63,7 @@ got=$("$ORDER" "$fx/empty" "$fx/sys/class/input")
 
 # 5. Bluetooth bonds live on the persistent /var partition (bluez's compiled-in
 #    default is /var/lib/bluetooth), so a pairing survives a reboot.
-grep -q 'PARTLABEL=var' "$REPO/build/build-image.sh" || fail "the image has no persistent /var"
+grep -q '/var *btrfs' "$REPO/build/build-image.sh" || fail "the image has no persistent /var"
 grep -q '/var/lib/bluetooth' "$REPO/README.md" || fail "README does not document the bond path"
 
 echo "pads: udev uaccess rules, gamecontrollerdb, session env, player order and bond path OK"
