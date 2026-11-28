@@ -85,10 +85,10 @@ for slot in a b; do
   # first boot unreadable, so neither may be dropped from one entry alone.
   grep -q 'consoleblank=0 panic=20' "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf is missing consoleblank=0 panic=20"
-  # amd_pstate=* stops the Ally dead at 0.25 s, before the initramfs can report anything
-  # (measured 2026-11-28). A build that carries it back onto the cmdline must not ship.
+  # amd_pstate=* came from ROCKNIX and has never been measured on this device. The 0.25 s freeze
+  # was mis-attributed to it on 2026-11-28, so the cmdline stays limited to what was tested here.
   ! grep -q 'amd_pstate' "$MNT/loader/entries/emunix-$slot.conf" ||
-    fail "emunix-$slot.conf carries amd_pstate=*, which stops the boot on the ROG Ally"
+    fail "emunix-$slot.conf carries amd_pstate=*, which has never been measured on the ROG Ally"
   ! grep -q 'quiet' "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf boots with quiet: the console would hide the failure it is debugged for"
 done
