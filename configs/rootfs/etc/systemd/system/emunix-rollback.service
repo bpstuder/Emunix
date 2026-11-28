@@ -5,11 +5,9 @@ Description=Emunix: abandon this root slot and reboot into the other one
 # attempt unit: sysinit.target may never complete on the boot this runs from.
 DefaultDependencies=no
 RequiresMountsFor=/boot /var/lib/emunix
-# Roll back before the emergency shell takes the console: the switch must be complete and its
+# Rollback before the emergency shell takes the console: the switch must be complete and its
 # reboot requested before anything else can tear the unit down.
 Before=emergency.service emergency.target
-# A failed rollback stops the boot instead of trying again on every power cycle.
-OnFailure=emunix-rescue.service
 
 [Service]
 Type=oneshot

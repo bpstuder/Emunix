@@ -85,6 +85,8 @@ for slot in a b; do
   # first boot unreadable, so neither may be dropped from one entry alone.
   grep -q 'consoleblank=0 panic=20' "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf is missing consoleblank=0 panic=20"
+  ! grep -q 'console=ttyS0' "$MNT/loader/entries/emunix-$slot.conf" ||
+    fail "emunix-$slot.conf ends the console at ttyS0, a port the handheld does not have"
   # amd_pstate=* came from ROCKNIX and has never been measured on this device. The 0.25 s freeze
   # was mis-attributed to it on 2026-11-28, so the cmdline stays limited to what was tested here.
   ! grep -q 'amd_pstate' "$MNT/loader/entries/emunix-$slot.conf" ||
@@ -213,6 +215,16 @@ grep -qiE '^PARTUUID=[0-9a-f-]{36} +/storage +btrfs.*subvol=storage' "$MNT/etc/f
 # `esp`), and then /boot, /var and /home resolve to whichever device udev probed last.
 ! grep -q '^PARTLABEL=' "$MNT/etc/fstab" ||
   fail "fstab resolves devices by PARTLABEL, which another OS can reuse"
+# A failed mount sends systemd to emergency.target, and this image ships no root password: nofail
+# is what keeps one broken mount from turning the console into a dead end.
+grep -qiE '^PARTUUID=[0-9a-f-]{36} +/boot +vfat.*nofail' "$MNT/etc/fstab" ||
+  fail "fstab mounts /boot without nofail: a broken ESP would stop the boot in emergency mode"
+# Nothing may switch root slots on its own: the retry counter cannot see a slot whose kernel never
+# starts, and the automatic rollback into the unpopulated rootfs_b left the Ally unable to boot.
+! grep -rq 'OnFailure=emunix-rollback' "$MNT/etc/systemd/system" ||
+  fail "a unit still rolls back to the other slot automatically"
+[ ! -e "$MNT/etc/systemd/system/emunix-rescue.service" ] ||
+  fail "the emergency-mode rescue unit is back"
 grep -q '^retrogamer:' "$MNT/etc/passwd" || fail "user retrogamer missing"
 grep -q '^wheel:.*retrogamer' "$MNT/etc/group" || fail "retrogamer is not in wheel"
 [ -s "$MNT/etc/machine-id" ] || fail "machine-id is empty"

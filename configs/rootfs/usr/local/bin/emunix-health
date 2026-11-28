@@ -1,8 +1,10 @@
 #!/bin/bash
 # Emunix: boot health. Every boot opens an attempt; a boot that reaches multi-user.target is
 # remembered as having booted, and a boot that stays up clears the count after a settle window.
-# Boots that never reach multi-user are counted, and at the second one in a row the loader is
-# pointed back at the other root slot and the failed one is marked bad.
+# Boots that never reach multi-user are counted and reported. Nothing switches slots automatically:
+# this count cannot see the case it was built for (a slot whose kernel never starts runs nothing
+# here), and rolling back into an unpopulated rootfs_b leaves a device that does not boot at all.
+# `rollback` stays as the manual switch a person makes after reading the count.
 #
 #   emunix-health begin      open this boot's attempt (run before anything can fail)
 #   emunix-health check      exit 1 when the attempts say this slot does not boot

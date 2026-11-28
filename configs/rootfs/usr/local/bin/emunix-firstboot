@@ -19,9 +19,9 @@ SYSTEMS=$PREFIX/etc/emulationstation/es_systems.xml
 log() { printf 'emunix-firstboot: %s\n' "$*"; }
 fail() { log "$*"; exit 1; }
 
-# Who is doing what, on the handheld's screen and in the journal. /dev/tty1 is the VT; stdout is the
-# journal, which firstboot.service also copies to the console - and the kernel cmdline ends in
-# console=ttyS0, so /dev/console is the serial port and a stdout line never lights the VT.
+# Who is doing what, on the handheld's screen and in the journal. /dev/tty1 is the VT; stdout is
+# the journal, which firstboot.service also copies to the console, but the console is whatever the
+# cmdline's last console= chose, so a progress line is only certain on the VT by writing it there.
 # shortcut: best effort, no retry, no redraw. If the DRM driver dies and takes the framebuffer with
 # it, nothing written to tty1 is visible; that is the GPU's failure (t_186b10eb) and no console
 # output can draw around it.

@@ -1,12 +1,18 @@
 [Unit]
-Description=Emunix: roll back when a slot repeatedly fails to boot
+Description=Emunix: count boots that never completed
 DefaultDependencies=no
 Requires=emunix-boot-attempt.service
 After=emunix-boot-attempt.service
 Before=local-fs.target
 Conflicts=umount.target
 Before=umount.target
-OnFailure=emunix-rollback.service
+# No automatic rollback, deliberately. This counter can only count boots that reached userspace
+# enough to write to /var, so it cannot see the case it was built for - a slot whose kernel or
+# initramfs never starts, where nothing on the device runs to count anything. What it does see is a
+# boot that started and then failed a unit, and on 2026-11-28 that escalated into a rollback into
+# rootfs_b, which a fresh image leaves empty: the device stops booting for good. Until the retry is
+# counted by something that runs before the kernel - systemd-boot's own `entry+3.conf` retry
+# entries - this unit logs and fails, and the slot is switched by hand with `emunix-health rollback`.
 
 [Service]
 Type=oneshot
