@@ -51,13 +51,13 @@ run -- begin | grep -qx 'boot attempt 1 of 2' || fail "begin did not report atte
 [ "$(reached)" = 0 ] || fail "begin marked the boot as reaching multi-user"
 run -- check || fail "check failed at attempt 1"
 
-# 2. Two boots in a row that never reach multi-user trip the rollback.
+# 2. Two boots in a row that never reach multi-user are reported, and the slot is left alone.
 run -- begin >/dev/null
 [ "$(attempts)" = 2 ] || fail "the second begin did not write 2"
 if run -- check >/dev/null 2>"$TMP/err"; then fail "check passed at attempt 2"; fi
-grep -q 'did not reach multi-user; rolling back' "$TMP/err" ||
-  fail "check did not explain the rollback: $(cat "$TMP/err")"
-grep -q 'attempt 2 did not reach multi-user' "$LOG" || fail "check did not log the rollback"
+grep -q 'the slot is not switched automatically' "$TMP/err" ||
+  fail "check did not explain that it switched nothing: $(cat "$TMP/err")"
+grep -q 'attempt 2 did not reach multi-user' "$LOG" || fail "check did not log the failed attempt"
 
 # 3. A boot that reaches multi-user marks itself; clear forgets everything after the settle window.
 run -- reached | grep -qx 'multi-user.target reached' || fail "reached did not report"

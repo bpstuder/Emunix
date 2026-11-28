@@ -78,8 +78,10 @@ check() {
   local n
   n=$(read_attempts)
   [ "$n" -ge "$THRESHOLD" ] || return 0
-  log "attempt $n did not reach multi-user; rolling back to the previous slot"
-  printf 'emunix-health: attempt %s did not reach multi-user; rolling back\n' "$n" >&2
+  # Nothing switches the slot: this count cannot distinguish a hung boot from a failed unit, and it
+  # cannot see a slot whose kernel never starts at all. It reports, the operator decides.
+  log "attempt $n did not reach multi-user; leaving the loader alone"
+  printf 'emunix-health: attempt %s did not reach multi-user; the slot is not switched automatically\n' "$n" >&2
   return 1
 }
 

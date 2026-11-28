@@ -3,10 +3,12 @@
 # image can ship -- a mount line whose filesystem type cannot work -- so its boots die at
 # local-fs.target and never reach multi-user.target:
 #   boot 1 records attempt 1 and lands in emergency mode;
-#   boot 2 records attempt 2, emunix-boot-health fails, and the rollback clears the counter, points
-#   the loader back at slot a, marks b bad and reboots;
-#   boot 3 comes up on slot a with /etc/emunix-version unchanged, and the counter clears after a
-#   normal boot -- so a good boot does not roll back, and the rollback cannot loop.
+#   boot 2 records attempt 2 and emunix-boot-health fails, and nothing switches slots: the loader
+#   still defaults to emunix-b and no slot is marked bad. A userspace counter cannot tell a failed
+#   unit from a slot that does not boot, and rootfs_b is empty in a fresh image, so an automatic
+#   rollback here would leave a device that does not boot at all;
+#   boot 3 is the same disk with the loader pointed at slot a by hand -- what the operator does
+#   after reading the count -- and comes up healthy, clearing the counter after the settle window.
 #
 # Requires root (loop mount), qemu-system-x86, edk2-ovmf, expect, socat, gptfdisk, e2fsprogs.
 # Usage: health-test.sh <emunix.img> [evidence-dir]
@@ -116,19 +118,6 @@ if {$mode eq "emergency"} {
   expect { eof {} timeout { puts stderr "QEMU did not exit"; exit 1 } }
   exit 0
 }
-if {$mode eq "reboot"} {
-  expect {
-    -re {slot .* did not boot; the loader now defaults to slot} {}
-    -re {Bailing out|Kernel panic} { puts stderr "panic before the rollback"; exit 1 }
-    -re {You are in emergency mode|Give root password} {
-      puts stderr "the rollback did not happen: the boot went to emergency mode"; exit 1 }
-    -re {login: } { puts stderr "the rollback did not happen: a login prompt appeared"; exit 1 }
-    eof {}
-    timeout { puts stderr "the guest did not reboot itself"; exit 1 }
-  }
-  expect { eof {} timeout { puts stderr "the guest did not exit after the reboot"; exit 1 } }
-  exit 0
-}
 # shell: the healthy boot, where the loader and the counter must stay alone
 expect {
   -re {login: } { send "retrogamer\r" }
@@ -196,10 +185,20 @@ echo "=== boot 1: the broken slot, attempt 1" | tee -a "$LOG"
 boot emergency "" ""
 state AFTER-BOOT1
 
-# --- boot 2: the broken slot, second unfinished attempt -> automatic rollback ---------------
-echo "=== boot 2: the broken slot, attempt 2, rollback" | tee -a "$LOG"
-boot reboot "" ""
+# --- boot 2: the broken slot, second unfinished attempt -> counted, nothing switched ---------
+echo "=== boot 2: the broken slot, attempt 2, nothing switched" | tee -a "$LOG"
+boot emergency "" ""
 state AFTER-BOOT2
+
+# --- the operator's decision: point the loader at slot a by hand -----------------------------
+echo "=== switching the loader to slot a by hand" | tee -a "$LOG"
+LOOP=$(attach_image "$DISK")
+mkdir -p "$WORK/esp"
+mount "${LOOP}p1" "$WORK/esp"
+printf 'default emunix-a.conf\ntimeout 3\n' >"$WORK/esp/loader/loader.conf"
+umount "$WORK/esp"
+losetup -d "$LOOP"
+LOOP=
 
 # --- boot 3: the previous slot, healthy, no further rollback --------------------------------
 echo "=== boot 3: slot a, healthy" | tee -a "$LOG"
@@ -227,28 +226,26 @@ grep -aq 'AFTER-BOOT1 loader: default emunix-b.conf' "$LOG" ||
   fail "boot 1 rolled back: the loader moved on the first unfinished attempt"
 grep -aq 'AFTER-BOOT1 bad: none' "$LOG" || fail "boot 1 marked a slot bad"
 
-grep -aq 'AFTER-BOOT2 counter: 0' "$LOG" || fail "boot 2 left the attempt counter at 2"
-grep -aq 'AFTER-BOOT2 bad: b' "$LOG" || fail "boot 2 did not mark slot b bad"
-grep -aq 'AFTER-BOOT2 loader: default emunix-a.conf' "$LOG" ||
-  fail "boot 2 did not point the loader back at slot a"
-grep -aq 'did not boot; default is emunix-a.conf' "$LOG" ||
-  fail "the rollback was not logged to /var/log/emunix-update.log"
-grep -aq 'reboot requested' "$LOG" ||
-  fail "the rollback did not finish requesting the reboot"
+grep -aq 'AFTER-BOOT2 counter: 2' "$LOG" || fail "boot 2 did not record attempt 2"
+grep -aq 'AFTER-BOOT2 bad: none' "$LOG" || fail "boot 2 marked a slot bad"
+grep -aq 'AFTER-BOOT2 loader: default emunix-b.conf' "$LOG" ||
+  fail "boot 2 switched slots: a userspace counter must never roll back on its own"
+grep -aq 'leaving the loader alone' "$LOG" ||
+  fail "emunix-boot-health did not log the failed attempt to /var/log/emunix-update.log"
 
 grep -aq 'ROOT-B3: root=PARTLABEL=rootfs_a' "$LOG" || fail "boot 3 did not come up on slot a"
 grep -aq "VERSION-B3: $V1" "$LOG" || fail "boot 3 changed /etc/emunix-version"
 grep -aq 'STATUS-B3: active: a default: emunix-a.conf' "$LOG" ||
   fail "boot 3 did not report slot a as the active slot and default"
-grep -aq 'bad: b' "$LOG" || fail "boot 3 lost the bad marker"
-grep -aq 'COUNTER-B3: 1' "$LOG" || fail "boot 3 did not start from a cleared counter"
+! grep -aq 'bad: b' "$LOG" || fail "a slot was marked bad without an operator asking for it"
+grep -aq 'COUNTER-B3: 3' "$LOG" || fail "boot 3 did not start from the count the broken boots left"
 grep -aq 'COUNTER-CLEARED-B3: 0' "$LOG" || fail "a healthy boot did not clear the counter"
 grep -aq 'DEFAULT-B3: emunix-a.conf' "$LOG" || fail "a healthy boot changed the loader default"
-# A third rollback would have flipped the loader again and marked slot a bad; neither happened.
+# Nothing switched again on the healthy boot either.
 grep -aq 'AFTER-BOOT3 loader: default emunix-a.conf' "$LOG" ||
-  fail "a healthy boot rolled back: the loader moved again"
-grep -aq 'AFTER-BOOT3 bad: b' "$LOG" || fail "a healthy boot rolled back: the wrong slot is marked bad"
+  fail "a healthy boot moved the loader: something is still rolling back on its own"
+grep -aq 'AFTER-BOOT3 bad: none' "$LOG" || fail "a healthy boot marked a slot bad"
 grep -aq 'AFTER-BOOT3 counter: 0' "$LOG" || fail "the counter was not clear after the healthy boot"
 
-echo "emunix boot health: two failed boots roll back to the other slot, a normal boot does not"
+echo "emunix boot health: failed boots are counted and nothing switches slots by itself"
 echo "transcript: $LOG"

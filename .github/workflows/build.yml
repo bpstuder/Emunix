@@ -51,7 +51,7 @@ jobs:
           docker run --privileged -e EMUNIX_ALLOW_QEMU=1 -v "$PWD:/work" -w /work archlinux:latest \
             bash -c "pacman -Syu --noconfirm --needed qemu-system-x86 edk2-ovmf expect socat gptfdisk e2fsprogs dosfstools openssl python minisign arch-install-scripts >/dev/null &&
                      bash build/updater-test.sh out/emunix-*-x86_64.img evidence"
-      - name: Health test (two failed boots roll back, a normal boot does not)
+      - name: Health test (failed boots are counted, nothing switches slots)
         run: |
           docker run --privileged -e EMUNIX_ALLOW_QEMU=1 -v "$PWD:/work" -w /work archlinux:latest \
             bash -c "pacman -Syu --noconfirm --needed qemu-system-x86 edk2-ovmf expect socat gptfdisk e2fsprogs >/dev/null &&
