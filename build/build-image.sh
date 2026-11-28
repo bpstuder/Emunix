@@ -274,10 +274,13 @@ printf 'default emunix-a.conf\ntimeout 3\n' >/boot/loader/loader.conf
 #                     default 7.
 #   consoleblank=0    a blanked console reads as a hang too (the 10-minute default).
 #   panic=20          a panic reboots into the boot-attempt counter instead of hanging forever.
-#   amd_pstate=*      what ROCKNIX AMD64 passes for this silicon; we passed nothing. If a later
-#                     boot regresses, bisect these three tokens off first.
+#   no amd_pstate=*   measured 2026-11-28 on the Ally: with amd_pstate=active
+#                     amd_pstate.shared_mem=1 (copied from ROCKNIX, never measured here) the boot
+#                     dies at 0.25 s, immediately after the ACPI namespace load; the same image
+#                     without them boots to the frontend. Not to be re-added without a device to
+#                     test on: the failure lands before the initramfs, so nothing can report it.
 for slot in a b; do
-  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=tty0 console=ttyS0,115200 consoleblank=0 panic=20 amd_pstate=active amd_pstate.shared_mem=1\n' \
+  printf 'title   Emunix (slot %s)\nlinux   /vmlinuz-linux\ninitrd  /initramfs-linux.img\noptions root=PARTLABEL=rootfs_%s ro rootfstype=ext4 console=tty0 console=ttyS0,115200 consoleblank=0 panic=20\n' \
     "$slot" "$slot" >"/boot/loader/entries/emunix-$slot.conf"
 done
 CHROOT

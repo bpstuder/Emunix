@@ -82,9 +82,13 @@ for slot in a b; do
   grep -q "root=PARTLABEL=rootfs_$slot ro" "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf does not boot rootfs_$slot read-only"
   # The debug cmdline: a silent or blanked console and a hung panic are what made the ROG Ally's
-  # first boot unreadable, so none of the three may be dropped from one entry alone.
-  grep -q 'consoleblank=0 panic=20 amd_pstate=active' "$MNT/loader/entries/emunix-$slot.conf" ||
-    fail "emunix-$slot.conf is missing consoleblank=0 panic=20 amd_pstate=active"
+  # first boot unreadable, so neither may be dropped from one entry alone.
+  grep -q 'consoleblank=0 panic=20' "$MNT/loader/entries/emunix-$slot.conf" ||
+    fail "emunix-$slot.conf is missing consoleblank=0 panic=20"
+  # amd_pstate=* stops the Ally dead at 0.25 s, before the initramfs can report anything
+  # (measured 2026-11-28). A build that carries it back onto the cmdline must not ship.
+  ! grep -q 'amd_pstate' "$MNT/loader/entries/emunix-$slot.conf" ||
+    fail "emunix-$slot.conf carries amd_pstate=*, which stops the boot on the ROG Ally"
   ! grep -q 'quiet' "$MNT/loader/entries/emunix-$slot.conf" ||
     fail "emunix-$slot.conf boots with quiet: the console would hide the failure it is debugged for"
 done
