@@ -41,7 +41,7 @@ sandbox() { # <growpart status> -> fresh sandbox root, prints its path
     printf '#!/bin/sh\nexit 0\n' >"$root/usr/share/emunix/power-profiles/$s.sh"
   done
   printf '#!/bin/sh\nexit 0\n' >"$root/usr/share/emunix/install/install-to-disk.sh"
-  printf '#!/bin/sh\necho "growpart $*" >>"%s/calls"\nexit %s\n' "$TMP" "$1" >"$TMP/growpart"
+  printf '#!/bin/sh\necho "growpart $*" >>"%s/calls"\necho "growpart: dirty partition table" >&2\nexit %s\n' "$TMP" "$1" >"$TMP/growpart"
   chmod +x "$TMP/growpart"
   echo "$root"
 }
@@ -84,9 +84,17 @@ ROOT=$(sandbox 1)
 run "$ROOT" || fail "NOCHANGE from growpart must not fail the unit"
 [ -f "$ROOT/var/lib/emunix/initialized" ] || fail "the marker was not written after NOCHANGE"
 
-# 3. A real growpart failure stops the run before the marker: the next boot retries.
-ROOT=$(sandbox 2)
-if run "$ROOT"; then fail "a failed growpart should exit non-zero"; fi
-[ ! -f "$ROOT/var/lib/emunix/initialized" ] || fail "the marker was written after a failure"
+# 3. A growpart failure is not a failed first boot: the frontend must still start, /storage is
+#    seeded, the marker stays unwritten so the next boot retries, and growpart's own words are in
+#    the message.
+ROOT=$(sandbox 2); : >"$TMP/out"
+run "$ROOT" || fail "a failed growpart must not fail the unit: the frontend still has to start"
+[ ! -f "$ROOT/var/lib/emunix/initialized" ] ||
+  fail "the marker was written although the disk did not grow"
+[ -d "$ROOT/storage/roms/nes" ] || fail "a failed grow stopped /storage from being seeded"
+grep -q 'growpart /dev/vda 5 failed (rc=2)' "$TMP/out" ||
+  { cat "$TMP/out"; fail "the growpart failure is not reported"; }
+grep -q 'growpart: dirty partition table' "$TMP/out" ||
+  { cat "$TMP/out"; fail "growpart's own output is missing from the message"; }
 
 echo "firstboot: disk growth, /storage seeding, shipped password untouched and marker-last OK"

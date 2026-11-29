@@ -34,7 +34,7 @@ progress() {
 # 1. The image is built at a fixed size and flashed onto something bigger: extend the last
 # partition (home, which carries /storage) to the end of the device and hand the space to btrfs.
 grow_disk() {
-  local part disk num rc
+  local part disk num rc=0 out
   part=$(findmnt -no SOURCE "$STORAGE") || fail "no /storage mount"
   # A btrfs subvolume mount reports "/dev/vda5[/storage]"; growpart wants the disk and a number.
   part=${part%%\[*}
@@ -44,15 +44,25 @@ grow_disk() {
     fail "cannot work out the disk behind $part"
   fi
   progress "growing the disk to $(lsblk -no SIZE "/dev/$disk")..."
-  growpart "/dev/$disk" "$num"
-  rc=$?
+  # growpart's own words go into the message. "failed (rc=2)" says nothing about a dirty table or a
+  # busy device, and this runs on a handheld whose only channel is its screen.
+  out=$(growpart "/dev/$disk" "$num" 2>&1) || rc=$?
   # growpart: 0 = changed, 1 = NOCHANGE (already fills the device), anything else is an error.
   case "$rc" in
     0) log "grew $part into the free space" ;;
     1) log "$part already fills the device" ;;
-    *) fail "growpart /dev/$disk $num failed (rc=$rc)" ;;
+    *)
+      # Not fatal. A device that boots with the shipped /storage size still plays, and the marker
+      # stays unwritten, so the next boot tries the grow again instead of leaving it half done.
+      log "growpart /dev/$disk $num failed (rc=$rc): $out"
+      GROW_FAILED=1
+      return 0
+      ;;
   esac
-  btrfs filesystem resize max "$STORAGE" || fail "btrfs filesystem resize max $STORAGE failed"
+  btrfs filesystem resize max "$STORAGE" || {
+    log "btrfs filesystem resize max $STORAGE failed; the next boot tries again"
+    GROW_FAILED=1
+  }
 }
 
 # 2. The ROM tree the frontend scans: ES-DE only lists a system whose %ROMPATH% directory exists,
@@ -84,8 +94,17 @@ seed_storage() {
   chown -R "$USER_NAME:$USER_NAME" "$STORAGE" || fail "cannot chown $STORAGE"
 }
 
+GROW_FAILED=0
 grow_disk
 seed_storage
+
+# A failed grow is not a failed first boot: the frontend must start, and the marker stays unwritten
+# so the next boot retries the resize. Everything above is idempotent, which is what allows this.
+if [ "$GROW_FAILED" -eq 1 ]; then
+  log "first boot finished without growing /storage: the marker stays unwritten, the next boot retries"
+  progress "done, starting the frontend"
+  exit 0
+fi
 
 # 3. Last: an interrupted first boot must retry everything above.
 mkdir -p "$(dirname "$MARKER")" || fail "cannot create $(dirname "$MARKER")"
