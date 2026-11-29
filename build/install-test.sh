@@ -128,6 +128,25 @@ set -e
 
 # --- Between the boots: what install did to the target, read from the host.
 fail() { echo "FAIL: $*" >&2; echo "transcript: $LOG" >&2; exit 1; }
+# The installed fstab must name the target's own PARTUUIDs: sgdisk -G changed every one of them and
+# the copy carried the stick's. Read it off the target itself rather than from the guest.
+ROOT_START=$(sfdisk -d "$TARGET" | grep 'name="rootfs_a"' | sed -n 's/.*start= *\([0-9]*\).*/\1/p')
+[ -n "$ROOT_START" ] || fail "cannot read rootfs_a's start sector from the target"
+LOOP=$(losetup -f --show -o $((ROOT_START * 512)) "$TARGET") || fail "cannot loop the target's rootfs"
+mkdir -p "$WORK/fstab"
+mount -o ro "$LOOP" "$WORK/fstab" || fail "cannot mount the target's rootfs"
+for spec in "rootfs_a:/" "esp:/boot" "var:/var" "storage:/home" "storage:/storage"; do
+  label=${spec%%:*}
+  mnt=${spec#*:}
+  want=$(uuid_of "$TARGET" "$label" | tr 'A-F' 'a-f')
+  got=$(awk -v m="$mnt" '$2 == m { sub(/^PARTUUID=/, "", $1); print $1 }' "$WORK/fstab/etc/fstab")
+  [ "$got" = "$want" ] || {
+    umount "$WORK/fstab"; losetup -d "$LOOP"
+    fail "/etc/fstab's $mnt is '$got' on the installed disk, the target's $label is '$want'"
+  }
+done
+umount "$WORK/fstab"
+losetup -d "$LOOP"
 TARGET_A=$(uuid_of "$TARGET" rootfs_a)
 [ -n "$TARGET_A" ] || fail "the target has no rootfs_a partition"
 [ "$TARGET_A" != "$STICK_A" ] || fail "the target kept the stick's PARTUUIDs ($TARGET_A)"

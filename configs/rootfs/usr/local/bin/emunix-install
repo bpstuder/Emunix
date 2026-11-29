@@ -148,6 +148,26 @@ for slot in a b; do
 done
 umount "$MOUNT_POINT"
 
+rootfs=$(part_of "$target" rootfs_a) || die "cannot read the partition table of $target"
+[ -n "$rootfs" ] || die "the copy has no rootfs_a partition"
+mount "$rootfs" "$MOUNT_POINT" || die "cannot mount $rootfs"
+printf 'emunix-install: pointing /etc/fstab at the new PARTUUIDs\n'
+# sgdisk -G gave every partition a new PARTUUID and the fstab came off the stick, so each line has to
+# follow its own label. Left alone, the installed disk mounts nothing but / - measured 2026-11-29: the
+# install test reached a login prompt on the target and never a shell, because /home never mounted.
+for spec in "rootfs_a:/" "esp:/boot" "var:/var" "storage:/home" "storage:/storage"; do
+  label=${spec%%:*}
+  mnt=${spec#*:}
+  part=$(part_of "$target" "$label") || die "cannot read the partition table of $target"
+  [ -n "$part" ] || die "the copy has no $label partition"
+  uuid=$(lsblk -no PARTUUID "$part" | tr 'A-F' 'a-f')
+  [ -n "$uuid" ] || die "cannot read the PARTUUID of $part"
+  sed -i "s|^PARTUUID=[^ ]* $mnt |PARTUUID=$uuid $mnt |" "$MOUNT_POINT/etc/fstab"
+  grep -q "^PARTUUID=$uuid $mnt " "$MOUNT_POINT/etc/fstab" ||
+    die "could not point /etc/fstab's $mnt at $uuid"
+done
+umount "$MOUNT_POINT"
+
 var=$(part_of "$target" var) || die "cannot read the partition table of $target"
 [ -n "$var" ] || die "the copy has no var partition"
 mount "$var" "$MOUNT_POINT" || die "cannot mount $var"
