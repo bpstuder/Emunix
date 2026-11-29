@@ -139,8 +139,12 @@ expect {
   timeout { puts stderr "the commands did not finish"; exit 1 }
 }
 after 2000
-qmp "{\"execute\":\"system_powerdown\"}"
+# The power key suspends (logind HandlePowerKey=suspend), so QEMU's system_powerdown - an ACPI power
+# button - puts this guest to sleep and the test then waits for an eof that never comes. Ask the guest
+# to power off instead: it is already logged in and sudo is warmed up.
+send "sudo poweroff\r"
 expect {
+  -re {[Pp]assword for [^:\r\n]*: } { send "retrogamer\r"; exp_continue }
   eof {}
   timeout { puts stderr "the VM did not power off"; exit 1 }
 }

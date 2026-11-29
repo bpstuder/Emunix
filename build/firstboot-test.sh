@@ -73,7 +73,13 @@ expect {
   timeout { puts stderr "the first boot never completed"; exit 1 }
 }
 after 4000
-qmp "{\"execute\":\"system_powerdown\"}"
+# The login prompt above is the proof: every target waits for the oneshot it wants, so nothing reaches
+# a getty if firstboot hangs. This boot then has to end without an interactive login - the power key
+# sleeps now, so QEMU's ACPI system_powerdown would put the guest to sleep, and a login here was seen
+# to hang under the frontend's VT switch. So end it the way a power cut would: the guest is idle, its
+# boot has converged, and the next thing this test does is boot the same disk and audit it, which is
+# the proof that the cut cost nothing.
+qmp "{\"execute\":\"quit\"}"
 expect {
   eof {}
   timeout { puts stderr "the VM did not power off after boot 1"; exit 1 }
@@ -189,8 +195,12 @@ expect {
 send "echo CHOSEN-LOGIN-OK; echo EMUNIX-FIRSTBOOT-EVIDENCE-END\r"
 expect -re {EMUNIX-FIRSTBOOT-EVIDENCE-END}
 after 2000
-qmp "{\"execute\":\"system_powerdown\"}"
+# The power key suspends (logind HandlePowerKey=suspend), so QEMU's system_powerdown - an ACPI power
+# button - puts this guest to sleep and the test then waits for an eof that never comes. Ask the guest
+# to power off instead: it is already logged in and sudo is warmed up.
+send "sudo poweroff\r"
 expect {
+  -re {[Pp]assword for [^:\r\n]*: } { send "retrogamer\r"; exp_continue }
   eof {}
   timeout { puts stderr "the VM did not power off after boot 2"; exit 1 }
 }
