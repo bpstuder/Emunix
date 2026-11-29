@@ -47,6 +47,9 @@ grow_disk() {
   # growpart's own words go into the message. "failed (rc=2)" says nothing about a dirty table or a
   # busy device, and this runs on a handheld whose only channel is its screen.
   out=$(growpart "/dev/$disk" "$num" 2>&1) || rc=$?
+  # Capturing it must not hide it: growpart's CHANGED/NOCHANGE line is the only record of what it
+  # did, and the post-mortem on a device reads the journal, not this shell.
+  [ -z "$out" ] || log "$out"
   # growpart: 0 = changed, 1 = NOCHANGE (already fills the device), anything else is an error.
   case "$rc" in
     0) log "grew $part into the free space" ;;

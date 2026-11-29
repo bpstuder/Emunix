@@ -78,6 +78,10 @@ expected=$(printf 'Emunix first boot: growing the disk to 29.8G...\nEmunix first
 [ "$(cat "$TMP/tty1")" = "$expected" ] || fail "the phase lines on tty1 are missing or out of order"
 grep -qxF 'Emunix first boot: seeding /storage...' "$TMP/out" ||
   fail "the phase lines never reached stdout (journal+console)"
+# The journal is the only record of what growpart did on a device: capturing its output must not
+# swallow it on the success path either.
+grep -q 'growpart: dirty partition table' "$TMP/out" ||
+  fail "growpart's own line did not reach the journal on a successful grow"
 
 # 2. Already full device: growpart's NOCHANGE is not a failure.
 ROOT=$(sandbox 1)
