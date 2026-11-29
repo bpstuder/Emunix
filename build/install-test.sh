@@ -50,7 +50,7 @@ echo "stick $IMG (copy), target $TARGET ($TARGET_SIZE empty), accel $ACCEL" | te
 echo "work dir $WORK: $(df -h --output=avail "$WORK" | tail -1) available" | tee -a "$LOG"
 
 uuid_of() { # <file> <partlabel> -> that partition's PARTUUID, read out of the GPT
-  sfdisk -d "$1" | grep "name=\"$2\"" | sed -n 's/.*uuid=\([^,]*\).*/\1/p'
+  sfdisk -d "$1" 2>/dev/null | grep "name=\"$2\"" | sed -n 's/.*uuid=\([^,]*\).*/\1/p' || true
 }
 STICK_A=$(uuid_of "$IMG" rootfs_a)
 [ -n "$STICK_A" ] || { echo "cannot read rootfs_a's PARTUUID from $IMG" >&2; exit 1; }
@@ -128,25 +128,29 @@ set -e
 
 # --- Between the boots: what install did to the target, read from the host.
 fail() { echo "FAIL: $*" >&2; echo "transcript: $LOG" >&2; exit 1; }
+# An install that failed must stop the test here, not at the claims at the end: the checks below read
+# a half-written target and blame it on the wrong thing.
+grep -q 'INSTALL-RC=0' "$LOG" || fail "emunix-install did not exit 0"
 # The installed fstab must name the target's own PARTUUIDs: sgdisk -G changed every one of them and
-# the copy carried the stick's. Read it off the target itself rather than from the guest.
-ROOT_START=$(sfdisk -d "$TARGET" | grep 'name="rootfs_a"' | sed -n 's/.*start= *\([0-9]*\).*/\1/p')
-[ -n "$ROOT_START" ] || fail "cannot read rootfs_a's start sector from the target"
+# the copy carried the stick's. Read it off the target itself - with debugfs, so nothing is mounted
+# and nothing can be left behind - rather than from the guest.
+TABLE=$(sfdisk -d "$TARGET" 2>&1 || true)
+ROOT_START=$(printf '%s\n' "$TABLE" |
+  awk '/name="rootfs_a"/ { sub(/.*start= */, ""); sub(/,.*/, ""); print; exit }')
+[ -n "$ROOT_START" ] ||
+  fail "cannot read rootfs_a's start sector from the target: $(printf '%s' "$TABLE" | head -2 | tr '\n' ' ')"
 LOOP=$(losetup -f --show -o $((ROOT_START * 512)) "$TARGET") || fail "cannot loop the target's rootfs"
-mkdir -p "$WORK/fstab"
-mount -o ro "$LOOP" "$WORK/fstab" || fail "cannot mount the target's rootfs"
-for spec in "rootfs_a:/" "esp:/boot" "var:/var" "storage:/home" "storage:/storage"; do
+FSTAB=$(debugfs -R 'cat /etc/fstab' "$LOOP" 2>/dev/null || true)
+losetup -d "$LOOP" || true
+[ -n "$FSTAB" ] || fail "cannot read /etc/fstab from the installed disk"
+for spec in "rootfs_a:/" "esp:/boot" "var:/var" "home:/home" "home:/storage"; do
   label=${spec%%:*}
   mnt=${spec#*:}
   want=$(uuid_of "$TARGET" "$label" | tr 'A-F' 'a-f')
-  got=$(awk -v m="$mnt" '$2 == m { sub(/^PARTUUID=/, "", $1); print $1 }' "$WORK/fstab/etc/fstab")
-  [ "$got" = "$want" ] || {
-    umount "$WORK/fstab"; losetup -d "$LOOP"
+  got=$(printf '%s\n' "$FSTAB" | awk -v m="$mnt" '$2 == m { sub(/^PARTUUID=/, "", $1); print $1 }')
+  [ "$got" = "$want" ] ||
     fail "/etc/fstab's $mnt is '$got' on the installed disk, the target's $label is '$want'"
-  }
 done
-umount "$WORK/fstab"
-losetup -d "$LOOP"
 TARGET_A=$(uuid_of "$TARGET" rootfs_a)
 [ -n "$TARGET_A" ] || fail "the target has no rootfs_a partition"
 [ "$TARGET_A" != "$STICK_A" ] || fail "the target kept the stick's PARTUUIDs ($TARGET_A)"

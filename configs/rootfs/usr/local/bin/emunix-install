@@ -155,7 +155,7 @@ printf 'emunix-install: pointing /etc/fstab at the new PARTUUIDs\n'
 # sgdisk -G gave every partition a new PARTUUID and the fstab came off the stick, so each line has to
 # follow its own label. Left alone, the installed disk mounts nothing but / - measured 2026-11-29: the
 # install test reached a login prompt on the target and never a shell, because /home never mounted.
-for spec in "rootfs_a:/" "esp:/boot" "var:/var" "storage:/home" "storage:/storage"; do
+for spec in "rootfs_a:/" "esp:/boot" "var:/var" "home:/home" "home:/storage"; do
   label=${spec%%:*}
   mnt=${spec#*:}
   part=$(part_of "$target" "$label") || die "cannot read the partition table of $target"
