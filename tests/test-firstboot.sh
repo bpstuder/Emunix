@@ -29,6 +29,10 @@ stub chown 0
 # no reason to make the root writable.
 stub mount 0
 stub chpasswd 0
+# The share account: pdbedit lists samba's users, smbpasswd -a creates one. Both stubbed, so the test
+# asserts firstboot creates it and still never touches the unix password.
+stub pdbedit 0
+stub smbpasswd 0
 
 sandbox() { # <growpart status> -> fresh sandbox root, prints its path
   local root
@@ -56,7 +60,7 @@ run() { # <root> [stdin file] -> runs firstboot against the sandbox
 ROOT=$(sandbox 0); : >"$TMP/calls"; : >"$TMP/out"
 run "$ROOT" || fail "a full first boot should succeed"
 [ -f "$ROOT/var/lib/emunix/initialized" ] || fail "the marker was not written"
-for d in roms roms/nes roms/psx bios saves states; do
+for d in roms roms/nes roms/psx bios saves states saves/nes saves/psx states/nes states/psx; do
   [ -d "$ROOT/storage/$d" ] || fail "/storage/$d was not created"
 done
 for s in quiet balanced performance; do
@@ -65,6 +69,7 @@ done
 [ -f "$ROOT/storage/roms/install/install-to-disk.sh" ] ||
   fail "/storage/roms/install/install-to-disk.sh was not seeded"
 grep -q "chown -R retrogamer:retrogamer $ROOT/storage" "$TMP/calls" || fail "/storage was not handed to retrogamer"
+grep -q '^smbpasswd -a -s retrogamer' "$TMP/calls" || fail "the share account was not created"
 grep -q "btrfs filesystem resize max $ROOT/storage" "$TMP/calls" || fail "btrfs was never grown"
 grep -qx 'growpart /dev/vda 5' "$TMP/calls" ||
   fail "growpart was not called with the disk and the partition number"
@@ -100,5 +105,12 @@ grep -q 'growpart /dev/vda 5 failed (rc=2)' "$TMP/out" ||
   { cat "$TMP/out"; fail "the growpart failure is not reported"; }
 grep -q 'growpart: dirty partition table' "$TMP/out" ||
   { cat "$TMP/out"; fail "growpart's own output is missing from the message"; }
+
+# 4. A device that already has the share account is left alone: creating it twice would reset a
+#    password the user may have changed.
+printf '#!/bin/sh\necho "retrogamer:1000:retrogamer"\n' >"$TMP/pdbedit"; chmod +x "$TMP/pdbedit"
+ROOT=$(sandbox 0); : >"$TMP/calls"
+run "$ROOT" || fail "a first boot with an existing share account should succeed"
+if grep -q '^smbpasswd ' "$TMP/calls"; then fail "the share account was recreated on a device that had one"; fi
 
 echo "firstboot: disk growth, /storage seeding, shipped password untouched and marker-last OK"

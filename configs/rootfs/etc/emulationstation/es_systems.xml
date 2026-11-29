@@ -7,14 +7,15 @@
      user edits survive image updates. Commands use absolute emulator and core paths instead of
      ES-DE's %EMULATOR_*/%CORE_* find rules, so a system only ever launches an emulator this image
      ships. A system appears once its %ROMPATH% directory exists; the ROM tree is firstboot's
-     (card 05). -->
+     (card 05). Every RetroArch system goes through emunix-retroarch, which keeps that system's
+     saves and states in /storage/saves/<system> and /storage/states/<system>. -->
 <systemList>
     <system>
         <name>nes</name>
         <fullname>Nintendo Entertainment System</fullname>
         <path>%ROMPATH%/nes</path>
         <extension>.nes .NES .unf .UNF .unif .UNIF .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/nestopia_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch nes /usr/lib/libretro/nestopia_libretro.so %ROM%</command>
         <platform>nes</platform>
         <theme>nes</theme>
     </system>
@@ -23,7 +24,7 @@
         <fullname>Super Nintendo</fullname>
         <path>%ROMPATH%/snes</path>
         <extension>.smc .SMC .sfc .SFC .swc .SWC .fig .FIG .bs .BS .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/bsnes_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch snes /usr/lib/libretro/bsnes_libretro.so %ROM%</command>
         <platform>snes</platform>
         <theme>snes</theme>
     </system>
@@ -32,7 +33,7 @@
         <fullname>Nintendo Game Boy</fullname>
         <path>%ROMPATH%/gb</path>
         <extension>.gb .GB .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/gambatte_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch gb /usr/lib/libretro/gambatte_libretro.so %ROM%</command>
         <platform>gb</platform>
         <theme>gb</theme>
     </system>
@@ -41,7 +42,7 @@
         <fullname>Nintendo Game Boy Color</fullname>
         <path>%ROMPATH%/gbc</path>
         <extension>.gbc .GBC .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/gambatte_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch gbc /usr/lib/libretro/gambatte_libretro.so %ROM%</command>
         <platform>gbc</platform>
         <theme>gbc</theme>
     </system>
@@ -50,7 +51,7 @@
         <fullname>Nintendo Game Boy Advance</fullname>
         <path>%ROMPATH%/gba</path>
         <extension>.gba .GBA .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/mgba_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch gba /usr/lib/libretro/mgba_libretro.so %ROM%</command>
         <platform>gba</platform>
         <theme>gba</theme>
     </system>
@@ -59,7 +60,7 @@
         <fullname>Sega Mega Drive/Genesis</fullname>
         <path>%ROMPATH%/megadrive</path>
         <extension>.bin .BIN .gen .GEN .md .MD .smd .SMD .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/genesis_plus_gx_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch megadrive /usr/lib/libretro/genesis_plus_gx_libretro.so %ROM%</command>
         <platform>megadrive</platform>
         <theme>megadrive</theme>
     </system>
@@ -68,7 +69,7 @@
         <fullname>Sega Game Gear</fullname>
         <path>%ROMPATH%/gamegear</path>
         <extension>.gg .GG .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/genesis_plus_gx_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch gamegear /usr/lib/libretro/genesis_plus_gx_libretro.so %ROM%</command>
         <platform>gamegear</platform>
         <theme>gamegear</theme>
     </system>
@@ -77,7 +78,7 @@
         <fullname>PC Engine/TurboGrafx-16</fullname>
         <path>%ROMPATH%/pcengine</path>
         <extension>.pce .PCE .sgx .SGX .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/mednafen_pce_fast_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch pcengine /usr/lib/libretro/mednafen_pce_fast_libretro.so %ROM%</command>
         <platform>pcengine</platform>
         <theme>pcengine</theme>
     </system>
@@ -86,7 +87,7 @@
         <fullname>Sony PlayStation</fullname>
         <path>%ROMPATH%/psx</path>
         <extension>.bin .BIN .cue .CUE .chd .CHD .m3u .M3U .pbp .PBP .iso .ISO .img .IMG .ecm .ECM .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/mednafen_psx_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch psx /usr/lib/libretro/mednafen_psx_libretro.so %ROM%</command>
         <platform>psx</platform>
         <theme>psx</theme>
     </system>
@@ -95,7 +96,7 @@
         <fullname>Nintendo 64</fullname>
         <path>%ROMPATH%/n64</path>
         <extension>.z64 .Z64 .n64 .N64 .v64 .V64 .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/mupen64plus_next_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch n64 /usr/lib/libretro/mupen64plus_next_libretro.so %ROM%</command>
         <platform>n64</platform>
         <theme>n64</theme>
     </system>
@@ -104,7 +105,7 @@
         <fullname>Nintendo DS</fullname>
         <path>%ROMPATH%/nds</path>
         <extension>.nds .NDS .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/melonds_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch nds /usr/lib/libretro/melonds_libretro.so %ROM%</command>
         <platform>nds</platform>
         <theme>nds</theme>
     </system>
@@ -113,7 +114,7 @@
         <fullname>Sega Dreamcast</fullname>
         <path>%ROMPATH%/dreamcast</path>
         <extension>.cdi .CDI .chd .CHD .gdi .GDI .cue .CUE .m3u .M3U .zip .ZIP .7z .7Z</extension>
-        <command>/usr/bin/retroarch -L /usr/lib/libretro/flycast_libretro.so %ROM%</command>
+        <command>/usr/local/bin/emunix-retroarch dreamcast /usr/lib/libretro/flycast_libretro.so %ROM%</command>
         <platform>dreamcast</platform>
         <theme>dreamcast</theme>
     </system>

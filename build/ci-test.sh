@@ -40,5 +40,6 @@ bash tests/test-session.sh
 bash tests/test-emunix-tdp.sh
 bash tests/test-emunix-pads.sh
 bash tests/test-emunix-repo.sh
+bash tests/test-emunix-retroarch.sh
 
 echo "ci-test: lint and unit tests passed"

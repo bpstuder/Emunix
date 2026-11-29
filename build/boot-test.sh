@@ -25,18 +25,9 @@ MNT=$WORK/mnt
 LOOP=
 trap 'umount -R "$MNT" 2>/dev/null || true; losetup -d "${LOOP:-}" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 
-# firstboot.service (card 05) grows the disk and seeds /storage on a real first boot. This test is
-# about reaching multi-user and logging in, so the copy is marked initialized first and the shipped
-# password keeps working.
+# firstboot.service grows the disk and seeds /storage, and this test asserts that work: the marker is
+# NOT pre-seeded, so the copy runs a real first boot. The image itself is never touched.
 cp --sparse=always "$IMG" "$WORK/disk.img"
-LOOP=$(attach_image "$WORK/disk.img")
-mkdir -p "$MNT"
-mount "${LOOP}p4" "$MNT"
-mkdir -p "$MNT/lib/emunix"
-: >"$MNT/lib/emunix/initialized"
-umount "$MNT"
-losetup -d "$LOOP"
-LOOP=
 
 cp "$OVMF/OVMF_VARS.4m.fd" "$VARS"
 ACCEL=tcg; [ -w /dev/kvm ] && ACCEL=kvm
@@ -76,6 +67,18 @@ expect {
   -re {EMUNIX-EVIDENCE-END} {}
   -re {login: } { puts stderr "retrogamer could not log in"; exit 1 }
   timeout { puts stderr "no shell after login"; exit 1 }
+}
+# The network services and the saves tree: a device with no keyboard cannot be given roms at all
+# without them. No $() anywhere in this line, so nothing here needs Tcl escaping. The sentinel is
+# split ("EMUNIX-NET""-END", no space) so the tty echo of the command cannot match it: expect would
+# fire before the commands had run and power the machine off on a blank answer. The login prompt
+# beats firstboot to the console - getty@tty1 only orders against tty1, and this is ttyS0 - so wait
+# for systemd to finish converging before reading state, then print the marker rather than assuming it.
+send "systemctl is-system-running --wait; echo BOOT-CONVERGED; findmnt -no TARGET,SOURCE /storage; ls /storage; cat /var/lib/emunix/initialized; cat /etc/hostname; systemctl is-active sshd smb avahi-daemon; ss -ltn | grep -E ':22|:445'; smbclient -L //127.0.0.1 -U retrogamer%retrogamer -m SMB3 -g | grep -i storage; echo SHARE-DONE; ls /storage/saves; echo SAVES-DONE; grep -h HandlePowerKey /etc/systemd/logind.conf.d/*.conf; echo EMUNIX-NET\"\"-END\r"
+expect {
+  -re {EMUNIX-NET-END} {}
+  -re {login: } { puts stderr "the shell was lost before the network evidence"; exit 1 }
+  timeout { puts stderr "no network evidence"; exit 1 }
 }
 # The marker echoes before the commands run; the prompt proves the output is in the log.
 expect -re {\[retrogamer@emunix[^]]*\]\$ }

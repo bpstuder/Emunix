@@ -78,6 +78,11 @@ seed_storage() {
   while read -r sys; do
     [ -n "$sys" ] || continue
     mkdir -p "$STORAGE/roms/$sys" || fail "cannot create $STORAGE/roms/$sys"
+    # Saves and states mirror the ROM tree, one folder per system, so a game's save is next to the
+    # folder it came from rather than in a flat pile: /storage/roms/gb, /storage/saves/gb,
+    # /storage/states/gb. emunix-retroarch keeps writing there; these are its seeds.
+    mkdir -p "$STORAGE/saves/$sys" "$STORAGE/states/$sys" ||
+      fail "cannot create the saves and states folders of $sys"
   done < <(sed -n 's|.*<path>%ROMPATH%/\([^<]*\)</path>.*|\1|p' "$SYSTEMS")
   # The Power Profiles menu (configs/rootfs/usr/share/emunix/power-profiles) is seeded into
   # the scanned folder so ES-DE lists the three switches; the copies live on /storage, so a
@@ -97,9 +102,25 @@ seed_storage() {
   chown -R "$USER_NAME:$USER_NAME" "$STORAGE" || fail "cannot chown $STORAGE"
 }
 
+# 3. The share account. Samba keeps its own password database, so the credential has to be created
+# once: it mirrors the shipped unix one (build/build-image.sh sets retrogamer:retrogamer), which is
+# what makes "the share answers to your Emunix login" true. A user who changes their password with
+# `passwd` runs `sudo smbpasswd -a retrogamer` once to match it.
+# Not fatal: a device with no share still plays games.
+seed_samba_user() {
+  command -v smbpasswd >/dev/null || { log "samba is not installed: no share account"; return 0; }
+  if pdbedit -L 2>/dev/null | cut -d: -f1 | grep -qx "$USER_NAME"; then
+    return 0
+  fi
+  printf '%s\n%s\n' retrogamer retrogamer | smbpasswd -a -s "$USER_NAME" >/dev/null ||
+    { log "could not create the samba account: the share will refuse $USER_NAME"; return 0; }
+  log "samba account ready for $USER_NAME"
+}
+
 GROW_FAILED=0
 grow_disk
 seed_storage
+seed_samba_user
 
 # A failed grow is not a failed first boot: the frontend must start, and the marker stays unwritten
 # so the next boot retries the resize. Everything above is idempotent, which is what allows this.

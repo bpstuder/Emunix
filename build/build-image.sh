@@ -200,6 +200,9 @@ printf 'retrogamer:retrogamer\n' | chpasswd
 printf '%%wheel ALL=(ALL:ALL) ALL\n' >/etc/sudoers.d/10-wheel
 chmod 0440 /etc/sudoers.d/10-wheel
 systemctl enable NetworkManager >/dev/null
+# The share and the remote shell are how roms and saves get onto a device that has no keyboard;
+# avahi answers to emunix.local so nobody has to hunt for the IP in the router.
+systemctl enable sshd.service smb.service avahi-daemon.service >/dev/null
 systemctl enable getty@tty1.service >/dev/null
 # First boot owns the disk resize, the /storage tree and the shipped password (card 05).
 systemctl enable firstboot.service >/dev/null

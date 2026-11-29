@@ -62,30 +62,36 @@ partition grows to fill the whole device on first boot.
 
 ## First boot
 
-The first boot does two things before the frontend starts, and it is normal for it to take a
+The first boot does three things before the frontend starts, and it is normal for it to take a
 minute:
 
 - The last partition grows into the rest of the card/SSD, and `/storage/roms/<system>`, `bios`,
-  `saves` and `states` are created (owned by `retrogamer`).
+  `saves/<system>` and `states/<system>` are created (owned by `retrogamer`). The saves and states
+  folders mirror the ROM tree, so a Game Boy save lives in `/storage/saves/gb`, next to
+  `/storage/roms/gb`.
+- The share's account is created in samba's own database with the same credentials as the unix
+  user (see "Roms and saves from another machine").
 - Only then is `/var/lib/emunix/initialized` written. Delete that file to make the next boot run
   the first-boot steps again.
 
 The password is **not** touched then: the image ships `retrogamer`/`retrogamer`, and it keeps
 working until you change it with `passwd`.
 
-> **Security — that password is public.** Every Emunix image ships the same one, so anyone who has
-> read this repository knows it. The image ships no `sshd`, so it guards the console and `sudo`
-> (`sudo` is password-gated for `wheel`) rather than a service reachable over the network — but
-> anyone holding the device can log in until you run `passwd`.
+> **Security — that password is public, and it guards network services.** Every Emunix image ships
+> the same one, so anyone who has read this repository knows it. `sshd` and `smbd` listen on the
+> local network and authenticate as `retrogamer`. **Change it before the device joins a network you
+> do not control**: `passwd` for the shell, then `sudo smbpasswd -a retrogamer` so the share follows.
+> Nothing forwards those ports from the internet, but a LAN is still a LAN — and anyone holding the
+> device can log in on the console until you run `passwd`.
 
 ## Install to the internal disk
 
 The stick carries a complete disk image, so moving it onto the internal SSD is a copy: boot the
 stick, run one command, power off, remove the stick.
 
-1. Boot the stick (above) and get to a console — the image ships no `sshd`, so the console is the only
-   way in. Quitting the frontend (ES-DE's menu → Quit) leaves you at the login shell on tty1; the
-   password is `retrogamer` until you change it with `passwd`.
+1. Boot the stick (above) and get to a console: over `ssh retrogamer@emunix.local` on the network,
+   or locally by quitting the frontend (main menu → Quit → Quit EmulationStation), which leaves you
+   at the login shell on tty1. The password is `retrogamer` until you change it with `passwd`.
 2. Plug in the charger. The installer refuses to write 13.5 GiB on battery, the same rule the
    updater's unit carries.
 3. Check which disk is the internal one (`lsblk -o NAME,SIZE,TYPE,MOUNTPOINT,MODEL`); on the Ally it
@@ -128,6 +134,35 @@ before is still there.
   `bad: <slot>`) and reboot into the working slot. The journal and
   `/var/log/emunix-update.log` record the switch.
 - If neither slot boots, reflash from the release image.
+
+## Roms and saves from another machine
+
+The device has no keyboard, so everything that is not a game is done from another machine. Put the
+device on the same network as your computer — Ethernet through a dock, or Wi-Fi you configure from
+that first shell — and then:
+
+| What | How |
+|---|---|
+| The share | `smb://emunix.local/storage` — Finder: Go → Connect to Server. User `retrogamer`, the same password as the console. |
+| A shell | `ssh retrogamer@emunix.local` |
+| The IP, if the name does not resolve | `ip -4 addr` on the console, or the router's DHCP lease list |
+
+`emunix.local` comes from avahi (mDNS). Copy roms into `storage/roms/<system>/` over the share; the
+frontend picks them up on its next start.
+
+Saves and states stay on the device, one folder per system: `/storage/saves/<system>` and
+`/storage/states/<system>`, mirroring `/storage/roms/<system>`. They are visible over the same share,
+so you can back them up the same way. RetroArch runs with `--appendconfig` for those two paths, so
+your own `~/.config/retroarch/retroarch.cfg` — video, audio, hotkeys, per-core options — keeps
+winning everywhere else.
+
+If you change the console password, run `sudo smbpasswd -a retrogamer` once so the share follows.
+
+### Power
+
+- The **power button sleeps** the device; a long press powers it off.
+- A clean **shutdown or reboot** is in the frontend: main menu → Quit → Reboot system / Power off
+  system.
 
 ## Building from source
 
@@ -173,5 +208,7 @@ sets it from the tag.
 - `release.yml` builds, verifies, signs and attaches the four files above to a GitHub Release when a
   `<year>.<month>.<patch>` tag is pushed; the tag is the version. The
   [Releases page](https://github.com/bpstuder/Emunix/releases) is the list of published images.
-- Testing so far runs under QEMU only (`.github/workflows/build.yml`, `evidence/`); no real
-  handheld hardware has been tested.
+- Testing runs under QEMU (`.github/workflows/build.yml`, `evidence/`) for every build. Since
+  `2026.11.14` the image also boots on a ROG Ally: it reaches the frontend, installs itself to the
+  internal SSD and starts ES-DE on its own. Everything else — suspend, Wi-Fi, the other handhelds —
+  is still untested on real hardware.

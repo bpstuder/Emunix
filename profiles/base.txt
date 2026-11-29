@@ -53,3 +53,11 @@ libretro-flycast           # Dreamcast
 dolphin-emu                # GameCube/Wii
 ppsspp                     # PSP
 mupen64plus                # N64 standalone (ES-DE alternative to the core)
+
+# Network: the share and the remote shell are the only way to put roms on the device from another
+# machine, and the device has no keyboard. samba speaks the share, openssh the shell, avahi makes
+# the device answer to emunix.local so nobody has to find its IP.
+samba
+openssh
+avahi
+nss-mdns

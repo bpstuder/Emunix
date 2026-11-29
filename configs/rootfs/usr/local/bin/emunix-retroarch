@@ -1,0 +1,39 @@
+#!/bin/bash
+# Launch RetroArch for one Emunix system with that system's saves and states in their own folders,
+# mirroring the ROM tree: /storage/roms/gb -> /storage/saves/gb and /storage/states/gb.
+#
+# Usage: emunix-retroarch <system> <libretro-core.so> <rom> [emulator args...]
+set -uo pipefail
+
+sys=${1:-}
+core=${2:-}
+if [ -z "$sys" ] || [ -z "$core" ] || [ $# -lt 3 ]; then
+  echo "usage: emunix-retroarch <system> <core.so> <rom>" >&2
+  exit 2
+fi
+shift 2
+
+# STORAGE and RETROARCH are settable so the unit test can run this without a /storage or a GPU.
+STORAGE=${STORAGE:-/storage}
+RETROARCH=${RETROARCH:-/usr/bin/retroarch}
+RUN_DIR=${RUN_DIR:-/run}
+
+saves="$STORAGE/saves/$sys"
+states="$STORAGE/states/$sys"
+mkdir -p "$saves" "$states" || {
+  echo "emunix-retroarch: cannot create $saves and $states" >&2
+  exit 1
+}
+
+# --appendconfig layers these on top of the user's own ~/.config/retroarch/retroarch.cfg, so
+# everything else the user sets - video, audio, hotkeys, per-core options - still wins. Written
+# under /run: it is derived from the system name, and a stale copy must never outlive a build.
+cfg="$RUN_DIR/emunix-retroarch-$sys.cfg"
+mkdir -p "$RUN_DIR" 2>/dev/null || true
+printf 'savefile_directory = "%s"\nsavestate_directory = "%s"\nsavefiles_in_content_dir = "false"\nsavestates_in_content_dir = "false"\n' \
+  "$saves" "$states" >"$cfg" || {
+  echo "emunix-retroarch: cannot write $cfg" >&2
+  exit 1
+}
+
+exec "$RETROARCH" --appendconfig="$cfg" -L "$core" "$@"

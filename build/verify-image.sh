@@ -147,6 +147,28 @@ for f in usr/lib/firmware/amdgpu/psp_13_0_11_ta.bin.zst \
   usr/lib/firmware/mediatek/BT_RAM_CODE_MT7922_1_1_hdr.bin.zst; do
   [ -e "$MNT/$f" ] || fail "/$f missing: the firmware trim dropped a device the handhelds need"
 done
+# The share, the shell and mDNS are the only way onto a device with no keyboard. Asserted here
+# because a missing symlink or a config the unit cannot parse is invisible until someone tries.
+[ -f "$MNT/etc/samba/smb.conf" ] || fail "no smb.conf: /storage cannot be shared"
+grep -q '^\[storage\]' "$MNT/etc/samba/smb.conf" || fail "smb.conf has no [storage] share"
+grep -q 'server min protocol = SMB2' "$MNT/etc/samba/smb.conf" || fail "smb.conf still allows SMB1"
+for u in sshd smb avahi-daemon; do
+  [ -L "$MNT/etc/systemd/system/multi-user.target.wants/$u.service" ] || fail "$u is not enabled"
+done
+for f in etc/samba/smb.conf usr/local/bin/emunix-retroarch etc/systemd/logind.conf.d/emunix-power.conf; do
+  [ -e "$MNT/$f" ] || fail "/$f missing from rootfs_a"
+done
+# The power button sleeps; a clean shutdown lives in the frontend, not on the power key.
+grep -qx 'HandlePowerKey=suspend' "$MNT/etc/systemd/logind.conf.d/emunix-power.conf" ||
+  fail "the power key does not suspend"
+grep -q 'name="ShowQuitMenu" value="true"' "$MNT/etc/emulationstation/es_settings.xml" ||
+  fail "the frontend has no reboot/power off menu"
+# Everything RetroArch launches goes through emunix-retroarch: a direct retroarch command would put
+# saves and states back next to the roms.
+! grep -q '<command>/usr/bin/retroarch ' "$MNT/etc/emulationstation/es_systems.xml" ||
+  fail "a system calls retroarch directly: its saves would not land in /storage/saves"
+grep -q '<command>/usr/local/bin/emunix-retroarch gb ' "$MNT/etc/emulationstation/es_systems.xml" ||
+  fail "es_systems.xml does not route systems through emunix-retroarch"
 grep -q -- '--autologin retrogamer' "$MNT/etc/systemd/system/getty@tty1.service.d/autologin.conf" ||
   fail "tty1 autologin is not configured for retrogamer"
 grep -q 'ROMDirectory.*"/storage/roms"' "$MNT/etc/emulationstation/es_settings.xml" ||

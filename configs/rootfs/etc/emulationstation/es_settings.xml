@@ -6,3 +6,7 @@
      Flat, no <config> wrapper: ES-DE 3.5 reads settings as children of the document root
      (Settings::loadFile), and a wrapper element makes every setting silently invisible. -->
 <string name="ROMDirectory" value="/storage/roms" />
+<!-- Reboot and power off from the frontend. ES-DE 1.1.0 turned the quit menu off by default, so
+     the main menu only offered "Quit EmulationStation" - which leaves the session and the VT black,
+     with no way back except the power button. -->
+<bool name="ShowQuitMenu" value="true" />
