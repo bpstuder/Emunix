@@ -197,10 +197,12 @@ expect -re {EMUNIX-FIRSTBOOT-EVIDENCE-END}
 after 2000
 # The power key suspends (logind HandlePowerKey=suspend), so QEMU's system_powerdown - an ACPI power
 # button - puts this guest to sleep and the test then waits for an eof that never comes. Ask the guest
-# to power off instead: it is already logged in and sudo is warmed up.
+# to power off instead: it is already logged in.
 send "sudo poweroff\r"
 expect {
-  -re {[Pp]assword for [^:\r\n]*: } { send "retrogamer\r"; exp_continue }
+  # This boot changed the account's password, so sudo wants the new one. Expect does not echo what is
+  # sent at a password prompt, which is why the transcript check below still holds.
+  -re {[Pp]assword for [^:\r\n]*: } { send "$npw\r"; exp_continue }
   eof {}
   timeout { puts stderr "the VM did not power off after boot 2"; exit 1 }
 }
